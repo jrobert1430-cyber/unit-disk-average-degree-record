@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: "Unit-Disk Graph Average Degree World Record (5.28 * omega(G))"
+message: "If you use these formal certificates or verification scripts, please cite this repository."
+type: software
+authors:
+  - family-names: Roberts
+    given-names: Josh
+license: MIT
+date-released: "2026-12-10"
+keywords:
+  - unit-disk graphs
+  - average degree
+  - Cohn-Elkies
+  - sum-of-squares
+  - interval arithmetic
+  - Lean 4
