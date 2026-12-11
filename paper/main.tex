@@ -44,16 +44,19 @@
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{openproblem}[theorem]{Open Problem}
 
-\title{\Large\textbf{An Improved Upper Bound on the Average Degree of Unit-Disk Graphs\\via Reuleaux Averaging and Laguerre--Gaussian Kernels}}
+\title{\vspace{-2.4em}\Large\textbf{An Improved Upper Bound on the Average Degree of Unit-Disk Graphs\\via Reuleaux Averaging and Laguerre--Gaussian Kernels}}
 
-\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. Human research director and accountable author; mathematical discovery, formal verification, and primary manuscript drafting were carried out with autonomous AI agents (see the Authorship, Methodology, and Verification Notice on page~1 and the full disclosure section at the end of the paper).}}
 
-\date{December 11, 2026}
+\date{December 11, 2026\vspace{-1.2em}}
 
 \begin{document}
 \maketitle
 
+\vspace{-0.6em}
 \begin{abstract}
+\setlength{\abovedisplayskip}{4pt}%
+\setlength{\belowdisplayskip}{4pt}%
 Esperet, Julliot, and de Mesmay (\emph{Theor.\ Comput.\ Sci.}\ \textbf{944}, 2023; extended abstract in ALGOSENSORS~2021) proved that every finite unit-disk graph $G$ with clique number $\omega(G)$ has average degree at most $\frac{142}{25}\,\omega(G) = 5.68\,\omega(G)$, and conjectured the asymptotically sharp bound $4\,\omega(G)$. We improve the universal upper bound to
 \[
 \avgdeg(G) \;\le\; \frac{132}{25}\,\omega(G) - \frac{71{,}034}{15{,}625} \;=\; 5.28\,\omega(G) - 4.546176 \;\le\; 5.28\,\omega(G) - 4.546,
@@ -65,6 +68,20 @@ The proof pairs vertex-pinned rotational averaging of a constant-width-$1$ Reule
 
 \noindent\textbf{MSC 2020:} 05C62, 05C35, 52C15, 42B10, 68V20.\\
 \textbf{Keywords:} unit-disk graphs; average degree; clique number; Reuleaux triangle; positive-definite radial kernels; Laguerre--Gaussian functions; sum-of-squares certificates; Lean~4 formal verification.
+
+\smallskip
+{\setlength{\fboxsep}{5pt}%
+\noindent\fcolorbox{black!25}{black!3}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+\footnotesize
+\renewcommand{\code}[1]{{\normalfont\ttfamily\footnotesize\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}%
+\setlength{\parskip}{0pt}%
+\textbf{Authorship, Methodology, and Verification Notice.}\\[2pt]
+\textbf{Human author (Josh Roberts):} Problem selection and formulation, research direction, design and operation of the automated discovery and formal-verification pipeline, review of results and framing, and full scholarly accountability for this manuscript.\\[1.5pt]
+\textbf{AI agents and automated systems:} Autonomous mathematical exploration, proof-strategy search, construction of the formal Lean~4.36.0 proofs and deterministic verification scripts, literature cross-checking, and primary drafting of the \LaTeX{} exposition (using general-purpose AI reasoning/coding agents alongside custom local verification harnesses).\\[1.5pt]
+\textbf{Evaluation lens for readers and referees:} No mathematical claim in this paper rests on human or AI authority. Every theorem is independently checkable from the self-contained proofs below and the accompanying machine-checked artifacts (the standalone Lean~4.36.0 formalization \code{UnitDiskAverageDegreeRecord.lean}, exact-rational Python verifier \code{verify.py}, and JSON certificates \code{certs.json} and \code{sos\_intervals\_cert.json}). Readers and referees should evaluate the work strictly on the faithfulness of the formal definitions to the cited literature, the mathematical validity of the proofs, and the reproducibility of the verification artifacts. See the full \hyperref[sec:disclosure]{Authorship, AI-Agent Role, and Reproducibility Disclosure} at the end of the paper.
+\end{minipage}%
+}}
 
 \section{Introduction and Main Results}
 \label{sec:intro}
@@ -889,18 +906,20 @@ Does replacing vertex-pinned rotational averaging of the Reuleaux triangle $R_\t
 Formalize the three classical $\R^2$ bridges of Sections~\ref{sec:reuleaux}--\ref{sec:laguerre}---specifically \code{AnalyticSpec $\R$}, the vertex-pinned Reuleaux rotational clique bound over \code{EuclideanSpace $\R$ (Fin 2)}, and the $2$-dimensional Laguerre--Gaussian Fourier inversion (or, at minimum, the Fourier-free $N = 1$ integral identity~\eqref{eq:n1_autoconv})---inside Mathlib to obtain a fully unconditional machine-checked proof of $\avgdeg(G) \le \frac{132}{25}\,\omega(G) - 4.546$.
 \end{openproblem}
 
-\section*{Reproducibility and AI-Assistance Disclosure}
-\label{sec:disclosure}
+\phantomsection\label{sec:disclosure}\section*{Authorship, AI-Agent Role, and Reproducibility Disclosure}
 
-\paragraph{Code and Verification Artifacts.}
+\paragraph{Human Author Role (Josh Roberts).}
+Josh Roberts selected and formulated the problem, directed the research program, designed and operated the automated discovery and formal-verification pipeline, reviewed all mathematical claims, framing, and exposition, and assumes full scholarly accountability for the content of this manuscript.
+
+\paragraph{AI Agent and Automated System Role.}
+In developing the Laguerre--Gaussian LP search, integer sum-of-squares and dyadic interval certificate generators, Lean~4.36.0 formalization, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose AI reasoning and coding agents (including Gemini and Claude) for autonomous mathematical exploration, proof-strategy search, proof engineering, adversarial auditing, literature cross-checking, and primary drafting and editing of the \LaTeX{} manuscript. Every algebraic identity, sum-of-squares witness, shifted tail check, interval enclosure, and finite-graph combination theorem is independently verified by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) and cross-checked by exact arbitrary-precision Python arithmetic, while every continuous $\R^2$ bridge is proved explicitly in Sections~\ref{sec:reuleaux}--\ref{sec:assembly}; no language model or external service is required to check any proof.
+
+\paragraph{Code, Machine Verification, and Reproducibility.}
 The standalone Lean~4.36.0 formalization, exact-rational Python verifier (\code{verify.py}), and JSON certificate files (\code{certs.json}, \code{sos\_intervals\_cert.json})---centered on \code{UnitDiskAverageDegreeRecord.lean}---are archived in the public repository:
 \begin{center}
 \url{https://github.com/jrobert1430-cyber/unit-disk-average-degree-record}
 \end{center}
 Under the pinned toolchain \code{leanprover/lean4:v4.36.0}, invoking \code{lean} on the proof file compiles cleanly in under $60$\,s with zero external Lean dependencies, and \code{python3 verify.py} completes in under $1$\,s using only the Python standard library.
-
-\paragraph{AI-Assistance Disclosure.}
-In developing the Laguerre--Gaussian LP search, integer sum-of-squares and dyadic interval certificate generators, Lean~4.36.0 formalization, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, adversarial auditing, literature cross-checking, and manuscript editing. Every algebraic identity, sum-of-squares witness, shifted tail check, interval enclosure, and finite-graph combination theorem is independently verified by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) and cross-checked by exact arbitrary-precision Python arithmetic, while every continuous $\R^2$ bridge is proved explicitly in Sections~\ref{sec:reuleaux}--\ref{sec:assembly}; no language model or external service is required to check any proof.
 
 {\small
 \bibliographystyle{plainnat}
