@@ -1,0 +1,910 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!65!black,urlcolor=blue!55!black]{hyperref}
+
+\hypersetup{
+  pdftitle={An Improved Upper Bound on the Average Degree of Unit-Disk Graphs via Reuleaux Averaging and Laguerre-Gaussian Kernels},
+  pdfauthor={Josh Roberts}
+}
+
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+
+\newcommand{\code}[1]{{\normalfont\ttfamily\small\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}
+\newcommand{\avgdeg}{\operatorname{avgdeg}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\AReul}{A_{\mathrm{Reul}_0}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\1}{\mathbf{1}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+\title{\Large\textbf{An Improved Upper Bound on the Average Degree of Unit-Disk Graphs\\via Reuleaux Averaging and Laguerre--Gaussian Kernels}}
+
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Esperet, Julliot, and de Mesmay (\emph{Theor.\ Comput.\ Sci.}\ \textbf{944}, 2023; extended abstract in ALGOSENSORS~2021) proved that every finite unit-disk graph $G$ with clique number $\omega(G)$ has average degree at most $\frac{142}{25}\,\omega(G) = 5.68\,\omega(G)$, and conjectured the asymptotically sharp bound $4\,\omega(G)$. We improve the universal upper bound to
+\[
+\avgdeg(G) \;\le\; \frac{132}{25}\,\omega(G) - \frac{71{,}034}{15{,}625} \;=\; 5.28\,\omega(G) - 4.546176 \;\le\; 5.28\,\omega(G) - 4.546,
+\]
+improving the leading constant by an exact $\frac{2}{5} = 0.40$ and reducing the gap above the conjectured $4\,\omega(G)$ by $\frac{5}{21} \approx 23.81\%$.
+
+The proof pairs vertex-pinned rotational averaging of a constant-width-$1$ Reuleaux triangle with radial positive-definite Laguerre--Gaussian auxiliary functions in the spirit of Cohn--Elkies linear programming bounds. A degree-$1$ certificate already yields $\avgdeg(G) \le \frac{1351}{250}\,\omega(G) - \frac{23{,}341}{5{,}000} = 5.404\,\omega(G) - 4.6682$ via an elementary Gaussian and gradient-Gaussian integral identity without invoking Fourier analysis. Higher-degree Laguerre--Gaussian certificates of odd degrees $N \in \{3, 5, 13\}$ progressively tighten the leading constant to $5.307$, $5.289$, and $5.280$. We present complete, self-contained real-analytic proofs of the three classical $\R^2$ bridges---Reuleaux rotational averaging, the two-dimensional Laguerre--Gaussian Fourier eigenfunction identity with Bochner positive-definiteness, and ordered-pair domination---and formally verify all algebraic sum-of-squares positivity certificates, shifted tail negativity certificates, $10^{25}$ outward-rounded dyadic interval domination proofs on $[0, 1]$, and the abstract finite-graph combination theorem in standalone, zero-Mathlib Lean~4.36.0 using only standard axioms.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C62, 05C35, 52C15, 42B10, 68V20.\\
+\textbf{Keywords:} unit-disk graphs; average degree; clique number; Reuleaux triangle; positive-definite radial kernels; Laguerre--Gaussian functions; sum-of-squares certificates; Lean~4 formal verification.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+Unit-disk graphs are intersection graphs of equal-diameter disks in the Euclidean plane~$\R^2$, introduced systematically by Clark, Colbourn, and Johnson~\cite{clark1990unit} as a geometric model for broadcast and wireless sensor networks. Despite being NP-hard to color or find maximum independent sets in~\cite{clark1990unit}, unit-disk graphs exhibit strong local density constraints controlled by their clique number~$\omega(G)$.
+
+Recall that every disk of radius~$1$ in~$\R^2$ can be partitioned into six circular sectors of central angle $\pi/3$, each of Euclidean diameter~$1$. Consequently, for every vertex~$u$ of a finite unit-disk graph~$G$, the closed neighborhood $N[u]$ is covered by six cliques containing~$u$, giving the classical maximum-degree bound $\Delta(G) \le 6\omega(G) - 6$ (and by geometric sweep-line ordering along an extreme coordinate, the degeneracy bound $3\omega(G) - 3$ and chromatic bound $\chi(G) \le 3\omega(G) - 2$; see Peeters~\cite{peeters1991coloring}, Marathe et al.~\cite{marathe1995simple}, and Malesi\'nska, Piskorz, and Wei\ss enfels~\cite{malesinska1998chromatic}). Note that the factor~$6$ cannot be improved for maximum degree: placing a single vertex at the origin and $6m - 1$ vertices equally spaced on the unit circle yields $\omega(G) = m + 1$ and $\deg(0) = 6m - 1 = 6\omega(G) - 7$.
+
+For the \emph{average degree} $\avgdeg(G) = \frac{1}{|V|}\sum_{u \in V} \deg(u)$ of a nonempty finite unit-disk graph~$G = (V, E)$, however, global packing geometry forces a strictly smaller ratio between average degree and clique number. Dense uniform point clouds inside a large disk of radius $R \gg 1$ achieve $\deg(u) \approx \rho \cdot \Area(B(0, 1)) = \pi \rho$ and $\omega(G) \approx \rho \cdot \Area(B(0, 1/2)) = \frac{\pi}{4}\rho$, giving $\avgdeg(G)/\omega(G) \to 4$. Esperet, Julliot, and de Mesmay~\cite{esperet2023distributed} investigated the local structure and distributed coloring of unit-disk graphs, obtaining constant-time ($O(1)$-round) location-aware coloring algorithms with $4\,\omega(G)$ (and $(3+\varepsilon)\omega(G)$) colors and an $O(\log^* n)$-round location-oblivious $\mathsf{LOCAL}$-model algorithm with $5.68\,\omega(G)+1$ colors. They formulated the sharp average-degree conjecture and established the first universal bound strictly below $6\omega(G)$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Conjecture~1.7 of~\cite{esperet2023distributed}:} Every finite unit-disk graph~$G$ satisfies $\avgdeg(G) \le 4\,\omega(G)$.
+  \item \textbf{Theorem~1.8 of~\cite{esperet2023distributed}:} Every finite unit-disk graph~$G$ satisfies $\avgdeg(G) \le \frac{142}{25}\,\omega(G) = 5.68\,\omega(G)$.
+\end{itemize}
+They also observed that because the class of unit-disk graphs is hereditary, any universal average-degree bound $\avgdeg(G) \le C\,\omega(G)$ directly implies that every finite unit-disk graph is $\lfloor C\,\omega(G)\rfloor$-degenerate and supports $O(\log n)$-round $\mathsf{LOCAL}$-model coloring with $(1+\varepsilon)C\,\omega(G)$ colors (for any fixed $\varepsilon > 0$) via greedy peeling, and they explored partial progress toward Conjecture~1.7 using Fourier-analytical tools alongside local geometric analysis~\cite{esperet2023distributed}.
+
+Before stating our results, we fix the standard geometric definition of finite unit-disk graphs.
+
+\begin{definition}[Finite Unit-Disk Graph]
+\label{def:udg}
+A finite simple graph $G = (V, E)$ is a \emph{(closed) unit-disk graph} if there exists an embedding $p : V \to \R^2$ such that for all distinct $u, v \in V$,
+\[
+\{u, v\} \in E \iff \|p_u - p_v\|_2 \le 1,
+\]
+where $\|\cdot\|_2$ denotes the Euclidean norm on~$\R^2$. Coincident embeddings ($p_u = p_v$ for $u \ne v$) are permitted and yield adjacent vertices. We denote by $\omega(G)$ the clique number of~$G$ (with $\omega(G) = 0$ if $V = \emptyset$), and for $V \ne \emptyset$ we define $\avgdeg(G) = \frac{1}{|V|}\sum_{u \in V} \deg(u) = \frac{2|E|}{|V|}$.
+\end{definition}
+
+As verified in Proposition~\ref{prop:open_closed}, for finite graphs the closed threshold $\|p_u - p_v\|_2 \le 1$ and the strict open threshold $\|p_u - p_v\|_2 < 1$ define the exact same graph class; hence all bounds proved below apply identically under either convention.
+
+Our main result lowers the universal average-degree coefficient from $\frac{142}{25} = 5.68$ to $\frac{132}{25} = 5.28$ with a negative additive constant.
+
+\begin{theorem}[Main Theorem --- Degree-$13$ Certified Bound]
+\label{thm:main}
+For every finite unit-disk graph $G = (V, E)$ with clique number $\omega(G)$,
+\begin{equation}
+\label{eq:main_sum}
+\sum_{u \in V} \deg(u) + |V| \cdot \frac{71{,}034}{15{,}625} \;\le\; \frac{132}{25}\,|V|\,\omega(G).
+\end{equation}
+In particular, every nonempty finite unit-disk graph $G$ satisfies
+\begin{equation}
+\label{eq:main_avg}
+\avgdeg(G) \;\le\; \frac{132}{25}\,\omega(G) - \frac{71{,}034}{15{,}625} \;=\; 5.28\,\omega(G) - 4.546176 \;\le\; 5.28\,\omega(G) - 4.546.
+\end{equation}
+\end{theorem}
+
+The coefficient $\frac{132}{25} = 5.28$ strictly improves Theorem~1.8 of~\cite{esperet2023distributed} by an exact $\frac{142}{25} - \frac{132}{25} = \frac{2}{5} = 0.40$, reducing the gap above the conjectured $4\,\omega(G)$ from $\frac{42}{25} = 1.68$ to $\frac{32}{25} = 1.28$---a reduction of $\frac{5}{21} \approx 23.81\%$.
+
+Our proof arises from a family of radial Laguerre--Gaussian auxiliary kernels indexed by an odd polynomial degree~$N$ and Gaussian scale $\beta \in \Z_{>0}$, analogous to the linear programming bounds of Cohn and Elkies~\cite{cohn2003sphere} for sphere packings and de Oliveira Filho and Vallentin~\cite{deoliveira2010fourier} for distance-avoiding sets. Even the simplest instance $N = 1$, $\beta = 2$ already improves upon $5.68\,\omega(G)$ by $0.276\,\omega(G)$ and admits a completely elementary positive-definiteness proof using only a Gaussian integral identity without Fourier analysis.
+
+\begin{theorem}[Hierarchy of Certified Bounds for $N \in \{1, 3, 5, 13\}$]
+\label{thm:hierarchy}
+For every finite unit-disk graph $G = (V, E)$ with clique number $\omega(G)$, each of the four exact inequalities
+\[
+\sum_{u \in V} \deg(u) + |V|\cdot(C - h(0)) \;\le\; C\,|V|\,\omega(G)
+\]
+holds for the parameters $(N, \beta, C, h(0), C - h(0))$ listed in Table~\ref{tab:summary}. In particular, the elementary degree-$1$ kernel ($N = 1$, $\beta = 2$, requiring no Fourier analysis) proves
+\begin{equation}
+\label{eq:n1_bound}
+\avgdeg(G) \;\le\; \frac{1351}{250}\,\omega(G) - \frac{23{,}341}{5{,}000} \;=\; 5.404\,\omega(G) - 4.6682 \;\le\; 5.404\,\omega(G) - 4.668
+\end{equation}
+for every nonempty finite unit-disk graph $G$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Certified universal upper bounds $\avgdeg(G) \le C\,\omega(G) - (C - h(0)) \le C\,\omega(G) - c_0$ for nonempty finite unit-disk graphs~$G$. The exact additive offset $C - h(0)$ is truncated downward to the three-decimal rational $c_0$ used in the standalone Lean~4.36.0 theorems; the gap reduction is measured relative to the gap $\frac{42}{25} = 1.68$ between $5.68$ and the conjectured $4$.}
+\label{tab:summary}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l c l l l l r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Cert} & $\beta$ & \textbf{Exact $C$} & \textbf{Exact $h(0)$} & \textbf{Exact $C - h(0)$} & \textbf{Lean $c_0$} & \textbf{Gap} & \textbf{Lean Theorem} \\
+\midrule
+Ref.~\cite{esperet2023distributed} & --- & $\frac{142}{25}$ ($5.680$) & --- & --- & --- & --- & --- \\[3pt]
+$N = 1$ & $2$ & $\frac{1351}{250}$ ($5.404$) & $\frac{3679}{5000}$ ($0.735800$) & $\frac{23341}{5000}$ ($4.668200$) & $\frac{1167}{250}$ ($4.668$) & $16.43\%$ & \code{udg\_avgdeg\_record\_N1} \\[3pt]
+$N = 3$ & $4$ & $\frac{5307}{1000}$ ($5.307$) & $\frac{36513}{50000}$ ($0.730260$) & $\frac{228837}{50000}$ ($4.576740$) & $\frac{572}{125}$ ($4.576$) & $22.20\%$ & \code{udg\_avgdeg\_record\_N3} \\[3pt]
+$N = 5$ & $6$ & $\frac{5289}{1000}$ ($5.289$) & $\frac{14639}{20000}$ ($0.731950$) & $\frac{91141}{20000}$ ($4.557050$) & $\frac{4557}{1000}$ ($4.557$) & $23.27\%$ & \code{udg\_avgdeg\_record\_N5} \\[3pt]
+$\mathbf{N = 13}$ & $\mathbf{12}$ & $\mathbf{\frac{132}{25}}$ ($\mathbf{5.280}$) & $\frac{11466}{15625}$ ($0.733824$) & $\frac{71034}{15625}$ ($4.546176$) & $\frac{2273}{500}$ ($4.546$) & $\mathbf{23.81\%}$ & \code{udg\_avgdeg\_world\_record\_N13} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Overview of the Proof and Formal Trust Boundary.}
+The proof separates cleanly into two layers, illustrated in Figure~\ref{fig:pipeline}:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Three classical $\R^2$ bridges (proved in full by hand in Sections~\ref{sec:reuleaux}--\ref{sec:assembly}):}
+  \begin{enumerate}[label=(\alph*),leftmargin=1.6em,itemsep=1pt]
+    \item \textbf{Bridge~1 (Reuleaux Rotational Averaging, Section~\ref{sec:reuleaux}):} Rotating a constant-width-$1$ Reuleaux triangle $R_\theta$ pinned at each vertex $p_u$ yields a radial clique kernel $K(r)$ satisfying $K(0) = 1$, $K(r) = \AReul(r) := \frac{1}{3} - \frac{1}{\pi}\arcsin(r/2)$ on $(0, 1]$, $K(r) = 0$ for $r > 1$, and $\sum_{u, v \in V} K(\|p_u - p_v\|_2) \le |V|\,\omega(G)$.
+    \item \textbf{Bridge~2 (Laguerre--Gaussian Positive-Definiteness, Section~\ref{sec:laguerre}):} For $h(r) = P(2\beta r^2)e^{-\beta r^2}$ with $P(u) = \sum_{n=0}^N c_n L_n(u)$, the two-dimensional Fourier transform satisfies $\widehat{h}(\xi) = \frac{\pi}{\beta} Q\!\left(\frac{2\pi^2}{\beta}\|\xi\|_2^2\right) e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}$ where $Q(v) = \sum_{n=0}^N (-1)^n c_n L_n(v)$. Whenever $Q(v) \ge 0$ for all $v \ge 0$, Fourier inversion (Bochner's theorem~\cite{bochner1933monotone,schoenberg1938metric}) yields $\sum_{u,v \in V} h(\|p_u - p_v\|_2) \ge 0$. For $N = 1$, we also give a direct, Fourier-free proof via Gaussian and gradient-Gaussian autoconvolutions.
+    \item \textbf{Bridge~3 (Ordered-Pair Assembly, Section~\ref{sec:assembly}):} The pointwise bounds $C\AReul(r) - h(r) \ge 1$ on $[0, 1]$ and $h(r) \le 0$ on $[1, \infty)$ imply $\sum_{u \in V}\deg(u) + |V|(C - h(0)) \le C|V|\omega(G)$ for every finite unit-disk graph~$G$.
+  \end{enumerate}
+  \item \emph{Exact algebraic, interval, and finite-graph certificates (Section~\ref{sec:certificates}, kernel-verified in standalone Lean~4.36.0 in Section~\ref{sec:lean}):} Every polynomial identity, sum-of-squares positivity proof for $Q(v) > 0$, shifted all-positive proof for $h(r) < 0$ on $[1, \infty)$, $10^{25}$ outward-rounded dyadic interval enclosure of $C\,\AReul(r) - h(r) > 1$ on $[0, 1]$, additive constant bound $C - h(0) \ge c_0$, and the abstract ordered-pair combination theorem are formally verified in a standalone, zero-Mathlib Lean~4.36.0 module (\code{UnitDiskAverageDegreeRecord.lean}, $3{,}487$ lines, zero \code{sorry}, zero \code{native\_decide}, standard axioms only).
+\end{enumerate}
+We state the exact formal trust boundary explicitly in Section~\ref{sec:lean}: inside \code{Init}-only Lean~4.36.0, the continuous $\R^2$ bridges are represented as abstract hypotheses (\code{AnalyticSpec}, \code{reuleaux\_clique\_bound}, and \code{hPD}), and in particular the Lean positivity theorems \code{Q\_pos\_N*} and the quadratic-form hypothesis \code{hPD} are connected by the human Fourier-inversion proof in Section~\ref{sec:laguerre} rather than inside Lean. Finally, in Section~\ref{sec:open} we analyze the infinite-dimensional radial Bessel-$J_0$ linear programming barrier for this framework and formulate open problems toward Conjecture~1.7.
+
+\begin{figure}[t]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(154,66)(0,0)
+  % Left column header
+  \put(0,61){\makebox(67,5){\footnotesize\textbf{Classical $\R^2$ Bridges (Paper Proofs, Secs.~\ref{sec:reuleaux}--\ref{sec:assembly})}}}
+  % Right column header
+  \put(87,61){\makebox(67,5){\footnotesize\textbf{Lean 4.36.0 Kernel Proofs (Secs.~\ref{sec:certificates}--\ref{sec:lean})}}}
+
+  % Left boxes
+  \put(0,42){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{Bridge 1: Reuleaux Rotational Averaging}\\
+    Width-$1$ $R_\theta$ at $p_u \implies K(r) = \AReul(r)$\\
+    $\sum_{u,v} K(\|p_u - p_v\|_2) \le |V|\,\omega(G)$
+  }}}
+  \put(0,22){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{Bridge 2: 2D Laguerre--Gaussian FT}\\
+    $\widehat{h}(\xi) = \frac{\pi}{\beta} Q\!\left(\frac{2\pi^2}{\beta}\|\xi\|_2^2\right) e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}$\\
+    $Q \ge 0 \implies \sum_{u,v} h(\|p_u - p_v\|_2) \ge 0$ (Bochner)
+  }}}
+  \put(0,2){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{Real-Analytic Axioms (\code{AnalyticSpec $\R$})}\\
+    $\pi \ge 31415926535/10^{10}$; Taylor bounds for\\
+    $\arcsin(x)$ on $[0, 1/2]$ and $e^{-y}$ on $[0, \infty)$
+  }}}
+
+  % Right boxes
+  \put(87,42){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{Algebraic \& Tail Certificates}\\
+    \code{Q\_pos\_N*}: $d_Q Q = R(U^2 + V^2) + \mathrm{rem} > 0$\\
+    \code{h\_neg\_ge\_one\_N*}: $-P(2\beta + t)$ all-positive
+  }}}
+  \put(87,22){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{$10^{25}$ Dyadic Interval Domination}\\
+    \code{dom\_01\_N*}: $C\,\AReul(r) - h(r) > 1$ on $[0,1]$\\
+    Contiguous covers: $167, 213, 124, 324$ intervals
+  }}}
+  \put(87,2){\framebox(67,16){\parbox{63mm}{\centering\scriptsize
+    \textbf{Bridge 3: Ordered-Pair Assembly}\\
+    \code{unit\_disk\_avgdeg\_from\_certificate}\\
+    $\sum_u \deg(u) + |V|\,c_0 \le C\,|V|\,\omega(G)$
+  }}}
+
+  % Arrows connecting left and right (20 mm channel: x = 67..87)
+  % Bridge 1 -> Right column
+  \put(67,50){\vector(1,0){20}}
+  \put(68,52.2){\makebox(18,3){\tiny\code{reuleaux}}}
+  % Q_pos_N* -> Bridge 2 (feedback/bridge arrow)
+  \put(87,46){\line(-1,0){8}}
+  \put(79,46){\line(0,-1){14}}
+  \put(79,32){\vector(-1,0){12}}
+  % Bridge 2 -> Assembly (hPD)
+  \put(67,27){\line(1,0){8}}
+  \put(75,27){\line(0,-1){15}}
+  \put(75,12){\vector(1,0){12}}
+  \put(76.5,13.8){\makebox(9,3){\tiny\code{hPD}}}
+  % AnalyticSpec -> Interval Domination
+  \put(67,8){\line(1,0){4}}
+  \put(71,8){\line(0,1){16}}
+  \put(71,24){\vector(1,0){16}}
+  % Right vertical arrows
+  \put(120.5,42){\vector(0,-1){4}}
+  \put(120.5,22){\vector(0,-1){4}}
+\end{picture}
+\caption{Proof architecture and formal trust boundary. Left: classical $\R^2$ geometric and analytic bridges proved by hand in Sections~\ref{sec:reuleaux}--\ref{sec:assembly} and Lemma~\ref{lem:analytic_spec}. Right: algebraic, interval-arithmetic, and finite-graph theorems formally kernel-verified in standalone \code{Init}-only Lean~4.36.0 (\code{UnitDiskAverageDegreeRecord.lean}). Note that \code{Q\_pos\_N*} feeds into Bridge~2 to establish the positive-definiteness hypothesis \code{hPD} over~$\R$.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Vertex-Pinned Reuleaux Triangle Rotational Averaging}
+\label{sec:reuleaux}
+
+We begin by confirming that the closed ($\le 1$) and open ($< 1$) unit-disk conventions define the exact same class of finite graphs, and then establish Bridge~1.
+
+\begin{proposition}[Equivalence of Closed and Open Finite Unit-Disk Graphs]
+\label{prop:open_closed}
+Let $G = (V, E)$ be a finite simple graph. There exists $p : V \to \R^2$ such that $\{u, v\} \in E \iff \|p_u - p_v\|_2 \le 1$ (for all $u \ne v$) if and only if there exists $q : V \to \R^2$ such that $\{u, v\} \in E \iff \|q_u - q_v\|_2 < 1$ (for all $u \ne v$).
+\end{proposition}
+
+\begin{proof}
+Suppose first that $p : V \to \R^2$ realizes $G$ under the closed convention $\|p_u - p_v\|_2 \le 1$. Let $F = \{\{u, v\} \notin E : u \ne v\}$ be the finite set of non-edges. If $F = \emptyset$, set $q_u = \frac{1}{2} p_u$; then $\|q_u - q_v\|_2 \le \frac{1}{2} < 1$ for all distinct $u, v$. Otherwise, $m := \min_{\{u, v\} \in F} \|p_u - p_v\|_2 > 1$, so setting $q_u := \frac{2}{1 + m} p_u$ yields $\|q_u - q_v\|_2 \le \frac{2}{1 + m} < 1$ for every edge $\{u, v\} \in E$ (including coincident vertices with $\|p_u - p_v\|_2 = 0$), and $\|q_u - q_v\|_2 \ge \frac{2m}{1 + m} > 1$ for every non-edge $\{u, v\} \in F$.
+
+Conversely, suppose $q : V \to \R^2$ realizes $G$ under the strict convention $\|q_u - q_v\|_2 < 1$. If $E = \emptyset$ (or if $\|q_u - q_v\|_2 = 0$ for every edge $\{u, v\} \in E$), set $p_u := 2 q_u$; then every edge has distance $0 \le 1$ and every non-edge has distance $\ge 2 > 1$. Otherwise, $M := \max_{\{u, v\} \in E} \|q_u - q_v\|_2 \in (0, 1)$, and setting $p_u := \frac{1}{M} q_u$ yields $\|p_u - p_v\|_2 \le 1$ for all $\{u, v\} \in E$ and $\|p_u - p_v\|_2 \ge \frac{1}{M} > 1$ for all non-edges $\{u, v\} \notin E$.
+\end{proof}
+
+Now fix the equilateral triangle of side length~$1$ with vertices
+\[
+A = (0, 0), \qquad B = (1, 0), \qquad C = \left(\frac{1}{2},\, \frac{\sqrt{3}}{2}\right),
+\]
+and let $\overline{D}(z, 1) = \{x \in \R^2 : \|x - z\|_2 \le 1\}$ denote the closed unit disk centered at $z \in \R^2$. Define the \emph{vertex-pinned closed Reuleaux triangle}
+\begin{equation}
+\label{eq:R0_def}
+R_0 \;:=\; \overline{D}(A, 1) \cap \overline{D}(B, 1) \cap \overline{D}(C, 1),
+\end{equation}
+and for each angle $\theta \in [0, 2\pi)$, let $R_\theta := \rho_\theta(R_0)$ be its image under counterclockwise rotation $\rho_\theta$ by $\theta$ about the origin~$A$.
+
+\begin{lemma}[Diameter of $R_\theta$]
+\label{lem:reuleaux_diam}
+For every $\theta \in [0, 2\pi)$, the compact convex set $R_\theta$ has Euclidean diameter $\diam(R_\theta) = 1$.
+\end{lemma}
+
+\begin{proof}
+Since rotation $\rho_\theta$ is an isometry, $\diam(R_\theta) = \diam(R_0)$. Because $A, B \in R_0$ satisfy $\|A - B\|_2 = 1$, we have $\diam(R_0) \ge 1$. For the upper bound, since $R_0$ is a compact intersection of closed disks, it is compact and convex, and the continuous convex function $(x, y) \mapsto \|x - y\|_2^2$ attains its maximum on $R_0 \times R_0$ at a pair of boundary points $x, y \in \partial R_0$. The boundary $\partial R_0$ is the union of three circular arcs of radius~$1$ and central angle $\pi/3$: $\gamma_{BC} \subset \partial D(A, 1)$ joining $B$ to $C$, $\gamma_{CA} \subset \partial D(B, 1)$ joining $C$ to $A$, and $\gamma_{AB} \subset \partial D(C, 1)$ joining $A$ to $B$.
+
+Take any $x, y \in \partial R_0$. If $x$ and $y$ lie on the same arc (say $\gamma_{BC}$), then both lie on the unit circle centered at~$A$ separated by central angle $\psi \in [0, \pi/3]$, so $\|x - y\|_2 = 2\sin(\psi/2) \le 2\sin(\pi/6) = 1$. Otherwise, $x$ and $y$ lie on two distinct arcs; by the $3$-fold rotational symmetry of $R_0$ about its centroid, assume without loss of generality that $x \in \gamma_{BC}$ and $y \in \gamma_{CA}$. Parameterize $x = (\cos\alpha, \sin\alpha)$ with $\alpha \in [0, \pi/3]$ and $y = (1 - \cos\beta, \sin\beta)$ with $\beta \in [0, \pi/3]$ (measuring $\beta$ clockwise from the segment $BA$ about~$B$). Consider the squared distance
+\[
+f(\alpha, \beta) \;=\; \|x - y\|_2^2 \;=\; (\cos\alpha + \cos\beta - 1)^2 + (\sin\alpha - \sin\beta)^2.
+\]
+Expanding and using $\cos^2 + \sin^2 = 1$ gives
+\begin{align*}
+f(\alpha, \beta)
+&= 3 + 2\cos(\alpha + \beta) - 2\cos\alpha - 2\cos\beta \\
+&= 1 + 2\bigl(1 + \cos(\alpha + \beta) - \cos\alpha - \cos\beta\bigr).
+\end{align*}
+We verify that $g(\alpha, \beta) := 1 + \cos(\alpha + \beta) - \cos\alpha - \cos\beta \le 0$ for all $\alpha, \beta \in [0, \pi/3]$. Using $\cos(\alpha + \beta) - \cos\alpha = -2\sin(\alpha + \beta/2)\sin(\beta/2)$ and $1 - \cos\beta = 2\sin^2(\beta/2)$,
+\[
+g(\alpha, \beta) \;=\; 2\sin\!\left(\frac{\beta}{2}\right)\Bigl[\sin\!\left(\frac{\beta}{2}\right) - \sin\!\left(\alpha + \frac{\beta}{2}\right)\Bigr].
+\]
+For $\alpha, \beta \in [0, \pi/3]$, we have $0 \le \frac{\beta}{2} \le \alpha + \frac{\beta}{2} \le \frac{\pi}{2}$. Since $\sin$ is non-decreasing on $[0, \pi/2]$ and $\sin(\beta/2) \ge 0$, the bracketed difference is at most~$0$, so $g(\alpha, \beta) \le 0$ and therefore $\|x - y\|_2^2 \le 1$. Thus $\diam(R_0) = 1$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(138,77)(0,-3)
+  % Clean coordinates: A = (40, 26), R = 42 mm
+  % B = (82, 26), C = (61, 62.37)
+  % 42 * (2 - sqrt(3)/2) = 47.63
+  % M_BC = (40 + 47.63*0.8660, 26 + 47.63*0.5) = (81.25, 49.81)
+  % M_CA = (82 - 41.25, 26 + 23.81) = (40.75, 49.81)
+  % M_AB = (61, 62.37 - 47.63) = (61, 14.74)
+
+  % Light axes
+  \thinlines
+  \put(12,26){\line(1,0){82}}
+  \put(40,2){\line(0,1){68}}
+  \put(95,25){\scriptsize $\phi = 0$}
+  \put(41.5,69){\scriptsize $\phi = \frac{\pi}{2}$}
+
+  % Dashed ray at phi = pi/3 (from A to C)
+  \qbezier[18](40,26)(50.5,44.19)(61,62.37)
+
+  % Circle of radius r = 0.65 -> r_mm = 27.3 centered at A = (40, 26)
+  % 0.9142 * 27.3 = 24.96
+  \qbezier[18](67.3,26)(64.96,50.96)(40,53.3)
+  \qbezier[18](40,53.3)(15.04,50.96)(12.7,26)
+  \qbezier[18](12.7,26)(15.04,1.04)(40,-1.3)
+  \qbezier[18](40,-1.3)(64.96,1.04)(67.3,26)
+
+  % Thick Reuleaux triangle R_0 boundary
+  \thicklines
+  \qbezier(82,26)(81.25,49.81)(61,62.37)
+  \qbezier(61,62.37)(40.75,49.81)(40,26)
+  \qbezier(40,26)(61,14.74)(82,26)
+
+  % Highlighted intersection arc of circle r=0.65 inside R_0:
+  % arccos(0.325) = 71.03 deg; phi_1 = 60 - 71.03 = -11.03 deg; phi_2 = +71.03 deg
+  % Mid-angle = 30 deg, half-span = 41.03 deg
+  % P1 = (40 + 27.3*cos(-11.03), 26 + 27.3*sin(-11.03)) = (66.80, 20.78)
+  % P2 = (40 + 27.3*cos(71.03), 26 + 27.3*sin(71.03)) = (48.88, 51.82)
+  % Control M_arc: (2 - cos(41.03))*27.3 = (2 - 0.7544)*27.3 = 34.01 along 30 deg
+  % M_arc = (40 + 34.01*0.8660, 26 + 34.01*0.5) = (69.45, 43.00)
+  \color{blue!70!black}
+  \qbezier(66.80,20.78)(69.45,43.00)(48.88,51.82)
+  \put(66.80,20.78){\circle*{1.4}}
+  \put(48.88,51.82){\circle*{1.4}}
+  \thinlines
+  \put(40,26){\line(5,-1){26.80}}
+  \put(40,26){\line(1,3){8.60}}
+  \color{black}
+
+  % Vertices A, B, C
+  \put(40,26){\circle*{1.8}}
+  \put(82,26){\circle*{1.8}}
+  \put(61,62.37){\circle*{1.8}}
+  \put(24.5,28){\footnotesize $A = p_u$}
+  \put(83.5,27.5){\footnotesize $B$}
+  \put(62.5,63){\footnotesize $C$}
+  \put(78.8,47){\footnotesize $\gamma_{BC}$}
+  \put(46,45){\footnotesize $R_0$}
+
+  % Explanatory box on right
+  \put(89,36){\framebox(48,31){\parbox{44mm}{\raggedright\scriptsize
+    \textbf{Angular coverage at $r \in (0,1]$:}\\[3pt]
+    $q = (r\cos\phi, r\sin\phi) \in R_0$\\[1pt]
+    $\iff \phi \in \bigl[\frac{\pi}{3}-\alpha_r,\;\alpha_r\bigr]$,\\[1pt]
+    where $\alpha_r = \arccos(r/2)$.\\[3pt]
+    Span: $2\alpha_r - \frac{\pi}{3}$.\\[1pt]
+    $K(r) = \frac{1}{3} - \frac{1}{\pi}\arcsin\!\left(\frac{r}{2}\right)$.
+  }}}
+
+  % Radius label and angle labels
+  \put(68,18){\scriptsize\color{blue!70!black} $\phi_1 = \frac{\pi}{3} - \alpha_r$}
+  \put(41.2,55.8){\scriptsize\color{blue!70!black} $\phi_2 = \alpha_r$}
+  \put(15,10){\scriptsize circle $\|q\|_2 = r$}
+\end{picture}
+\caption{Geometry of the vertex-pinned width-$1$ Reuleaux triangle $R_0 = \overline{D}(A,1) \cap \overline{D}(B,1) \cap \overline{D}(C,1)$ at $A = p_u$. For any radius $r \in (0, 1]$, the circle $\|q\|_2 = r$ intersects $R_0$ along the single highlighted arc $\phi \in [\frac{\pi}{3} - \arccos(r/2),\, \arccos(r/2)]$ of angular measure $2\arccos(r/2) - \frac{\pi}{3}$.}
+\label{fig:reuleaux}
+\end{figure}
+
+\begin{proposition}[Exact Rotational Coverage Kernel $K(r)$]
+\label{prop:reuleaux_kernel}
+For every $q \in \R^2$, the rotational coverage probability
+\begin{equation}
+\label{eq:K_def}
+K(\|q\|_2) \;:=\; \frac{1}{2\pi} \int_0^{2\pi} \1_{R_\theta}(q)\,d\theta
+\end{equation}
+depends only on $r = \|q\|_2$ and is given explicitly by
+\begin{equation}
+\label{eq:K_formula}
+K(r) \;=\;
+\begin{cases}
+1, & r = 0,\\[4pt]
+\AReul(r) := \dfrac{1}{3} - \dfrac{1}{\pi}\arcsin\!\left(\dfrac{r}{2}\right) = \dfrac{1}{\pi}\arccos\!\left(\dfrac{r}{2}\right) - \dfrac{1}{6}, & 0 < r \le 1,\\[8pt]
+0, & r > 1.
+\end{cases}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Since $q \in R_\theta = \rho_\theta(R_0) \iff \rho_{-\theta}(q) \in R_0$, changing variables in~\eqref{eq:K_def} shows that $K(\|q\|_2)$ is the normalized angular measure of $\{\phi \in [-\pi, \pi) : (r\cos\phi, r\sin\phi) \in R_0\}$, which depends only on $r = \|q\|_2$.
+\begin{itemize}[leftmargin=1.8em,itemsep=3pt]
+  \item \textbf{Case $r = 0$:} Since $A = (0, 0) \in R_\theta$ for every $\theta \in [0, 2\pi)$, we have $\1_{R_\theta}(0) = 1$ identically, so $K(0) = 1$.
+  \item \textbf{Case $r > 1$:} Since $R_\theta \subset \overline{D}(A, 1)$ for every $\theta$, any $q$ with $\|q\|_2 > 1$ satisfies $\1_{R_\theta}(q) = 0$ for all $\theta$, giving $K(r) = 0$.
+  \item \textbf{Case $0 < r \le 1$:} Write $q_\phi = (r\cos\phi, r\sin\phi)$ with $\phi \in [-\pi, \pi)$. Automatically $\|q_\phi - A\|_2 = r \le 1$. For the remaining two defining disks of~\eqref{eq:R0_def},
+  \begin{align*}
+  \|q_\phi - B\|_2^2 \le 1 &\iff r^2 - 2r\cos\phi + 1 \le 1 \iff \cos\phi \ge \frac{r}{2},\\
+  \|q_\phi - C\|_2^2 \le 1 &\iff r^2 - 2r\cos\!\left(\phi - \frac{\pi}{3}\right) + 1 \le 1 \iff \cos\!\left(\phi - \frac{\pi}{3}\right) \ge \frac{r}{2}.
+  \end{align*}
+  Set $\alpha_r := \arccos(r/2)$. Because $0 < r/2 \le 1/2$, we have $\alpha_r \in [\pi/3, \pi/2)$. Hence on $[-\pi, \pi)$:
+  \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+    \item $\cos\phi \ge r/2 \iff \phi \in [-\alpha_r, \alpha_r]$;
+    \item $\cos(\phi - \pi/3) \ge r/2 \iff \phi \in [\pi/3 - \alpha_r,\; \pi/3 + \alpha_r]$ (with no wrap-around modulo~$2\pi$, since $-\pi < -\pi/6 < \pi/3 - \alpha_r \le 0$ and $\pi/3 + \alpha_r < 5\pi/6 < \pi$).
+  \end{itemize}
+  Because $-\alpha_r < \pi/3 - \alpha_r \le \alpha_r < \pi/3 + \alpha_r$, the intersection of these two intervals is the single closed interval $[\pi/3 - \alpha_r,\, \alpha_r]$ (Figure~\ref{fig:reuleaux}) of angular length $2\alpha_r - \pi/3$. Dividing by $2\pi$ and substituting $\arccos(r/2) = \frac{\pi}{2} - \arcsin(r/2)$ yields
+  \[
+  K(r) \;=\; \frac{2\arccos(r/2) - \pi/3}{2\pi} \;=\; \frac{1}{\pi}\arccos\!\left(\frac{r}{2}\right) - \frac{1}{6} \;=\; \frac{1}{3} - \frac{1}{\pi}\arcsin\!\left(\frac{r}{2}\right). \qedhere
+  \]
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Geometric Consistency Checks]
+As $r \to 0^+$, $K(r) \to \frac{1}{3}$, reflecting the $120^\circ = \frac{2\pi}{3}$ interior vertex angle of $R_0$ at~$A$; at $r = 1$, $K(1) = \frac{1}{6}$, matching the $60^\circ = \frac{\pi}{3}$ opposite circular arc $\gamma_{BC}$. Integrating in polar coordinates recovers the exact area of the width-$1$ Reuleaux triangle:
+\[
+\int_0^1 2\pi r\,K(r)\,dr \;=\; \frac{\pi}{3} - 2\int_0^1 r\arcsin\!\left(\frac{r}{2}\right)dr \;=\; \frac{\pi - \sqrt{3}}{2} \;=\; \Area(R_0).
+\]
+Notice the crucial jump discontinuity $K(0) = 1 > \frac{1}{3} = \AReul(0^+)$ at $r = 0$, which supplies the negative additive constant $-(C - h(0))$ in Theorems~\ref{thm:main} and~\ref{thm:hierarchy}.
+\end{remark}
+
+\begin{theorem}[Bridge~1: Reuleaux Clique Averaging Inequality]
+\label{thm:reuleaux_clique}
+Let $G = (V, E)$ be a finite unit-disk graph with embedding $p : V \to \R^2$ and clique number $\omega(G)$. Then for every $u \in V$,
+\begin{equation}
+\label{eq:reul_vertex}
+\sum_{v \in V} K\bigl(\|p_u - p_v\|_2\bigr) \;\le\; \omega(G),
+\end{equation}
+and consequently
+\begin{equation}
+\label{eq:reul_double}
+\sum_{u \in V}\sum_{v \in V} K\bigl(\|p_u - p_v\|_2\bigr) \;\le\; |V|\,\omega(G).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Fix $u \in V$ and $\theta \in [0, 2\pi)$, and consider the vertex subset $S_{u,\theta} := \{v \in V : p_v \in p_u + R_\theta\}$. For any two distinct vertices $v, w \in S_{u,\theta}$, both $p_v - p_u$ and $p_w - p_u$ lie in $R_\theta$, so Lemma~\ref{lem:reuleaux_diam} yields
+\[
+\|p_v - p_w\|_2 \;=\; \|(p_v - p_u) - (p_w - p_u)\|_2 \;\le\; \diam(R_\theta) \;=\; 1.
+\]
+Hence $\{v, w\} \in E$, meaning $S_{u,\theta}$ is a clique in~$G$, so $|S_{u,\theta}| \le \omega(G)$. Averaging over $\theta \in [0, 2\pi)$ and exchanging the finite sum over $v \in V$ with the integral yields
+\[
+\sum_{v \in V} K\bigl(\|p_u - p_v\|_2\bigr)
+\;=\; \sum_{v \in V} \frac{1}{2\pi}\int_0^{2\pi} \1_{R_\theta}(p_v - p_u)\,d\theta
+\;=\; \frac{1}{2\pi}\int_0^{2\pi} |S_{u,\theta}|\,d\theta
+\;\le\; \omega(G),
+\]
+proving~\eqref{eq:reul_vertex}. Summing~\eqref{eq:reul_vertex} over all $u \in V$ gives~\eqref{eq:reul_double}.
+\end{proof}
+
+\section{Positive-Definite Radial Laguerre--Gaussian Kernels}
+\label{sec:laguerre}
+
+To tighten Theorem~\ref{thm:reuleaux_clique} beyond the elementary bound $\avgdeg(G) \le 6\omega(G) - 6$ (which is already recovered from $K(r) \ge 1/6$ on $(0, 1]$ without an auxiliary kernel), we subtract a radial positive-definite function $h : [0, \infty) \to \R$ that is positive near $r = 0$, negative for all $r \ge 1$, and satisfies $\sum_{u,v \in V} h(\|p_u - p_v\|_2) \ge 0$ for every finite point set $\{p_u\} \subset \R^2$.
+
+Recall the classical Laguerre polynomials~\cite{szego1975orthogonal} of degree $n \ge 0$:
+\begin{equation}
+\label{eq:laguerre_def}
+L_n(u) \;:=\; \sum_{k=0}^n \frac{(-1)^k}{k!}\binom{n}{k} u^k,
+\end{equation}
+with generating function
+\begin{equation}
+\label{eq:laguerre_gf}
+\sum_{n=0}^\infty L_n(u)\,t^n \;=\; \frac{1}{1 - t}\exp\!\left(-\frac{u t}{1 - t}\right), \qquad |t| < 1.
+\end{equation}
+Given a positive integer $\beta$, a degree $N \in \N$, and rational coefficients $c_0, \dots, c_N \in \Q$, define the polynomials $P, Q \in \Q[u]$ and radial Schwartz function $h : [0, \infty) \to \R$ by
+\begin{equation}
+\label{eq:PQh_def}
+P(u) := \sum_{n=0}^N c_n L_n(u), \qquad Q(v) := \sum_{n=0}^N (-1)^n c_n L_n(v), \qquad h(r) := P(2\beta r^2)\,e^{-\beta r^2}.
+\end{equation}
+We use the unitary Fourier transform convention on $\R^2$,
+\[
+\widehat{f}(\xi) \;:=\; \int_{\R^2} f(x)\,e^{-2\pi i x \cdot \xi}\,dx, \qquad \xi \in \R^2.
+\]
+
+\begin{lemma}[2D Laguerre--Gaussian Fourier Eigenfunction Identity]
+\label{lem:laguerre_ft}
+For every integer $n \ge 0$, every real $\beta > 0$, and every $\xi \in \R^2$,
+\begin{equation}
+\label{eq:laguerre_ft}
+\int_{\R^2} L_n\bigl(2\beta \|x\|_2^2\bigr)\,e^{-\beta \|x\|_2^2}\,e^{-2\pi i x \cdot \xi}\,dx
+\;=\; \frac{\pi}{\beta}\,(-1)^n\,L_n\!\left(\frac{2\pi^2}{\beta}\|\xi\|_2^2\right) e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}.
+\end{equation}
+Consequently, for $h(r) = P(2\beta r^2)e^{-\beta r^2}$ defined by~\eqref{eq:PQh_def}, the function $H(x) := h(\|x\|_2)$ belongs to the Schwartz space $\mathcal{S}(\R^2)$ and satisfies
+\begin{equation}
+\label{eq:h_hat}
+\widehat{H}(\xi) \;=\; \frac{\pi}{\beta}\,Q\!\left(\frac{2\pi^2}{\beta}\|\xi\|_2^2\right) e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}, \qquad \xi \in \R^2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+First we justify term-by-term integration of the generating function~\eqref{eq:laguerre_gf} for $|t| < \frac{1}{5}$. For every $u \ge 0$ and $n \ge 0$, using $\frac{(u/4)^k}{k!} \le e^{u/4}$ gives the elementary bound
+\[
+|L_n(u)| \;\le\; \sum_{k=0}^n \binom{n}{k} 4^k \frac{(u/4)^k}{k!} \;\le\; e^{u/4} \sum_{k=0}^n \binom{n}{k} 4^k \;=\; 5^n e^{u/4}.
+\]
+Setting $u = 2\beta\|x\|_2^2$, we obtain for all $|t| < \frac{1}{5}$ and all $x \in \R^2$,
+\[
+\sum_{n=0}^\infty \bigl|L_n(2\beta\|x\|_2^2)\,t^n\,e^{-\beta\|x\|_2^2}\,e^{-2\pi i x \cdot \xi}\bigr|
+\;\le\; \left(\sum_{n=0}^\infty (5|t|)^n\right) e^{-\frac{1}{2}\beta\|x\|_2^2}
+\;=\; \frac{1}{1 - 5|t|}\,e^{-\frac{1}{2}\beta\|x\|_2^2},
+\]
+which is integrable over~$\R^2$. By Fubini's theorem (equivalently, Lebesgue's dominated convergence theorem) and~\eqref{eq:laguerre_gf}, for every real $t \in (-1/5, 1/5)$ and every $\xi \in \R^2$,
+\begin{align*}
+\sum_{n=0}^\infty t^n \int_{\R^2} L_n\bigl(2\beta\|x\|_2^2\bigr)\,e^{-\beta\|x\|_2^2}\,e^{-2\pi i x \cdot \xi}\,dx
+&= \frac{1}{1 - t} \int_{\R^2} \exp\!\left(-\beta\frac{1 + t}{1 - t}\|x\|_2^2 - 2\pi i x \cdot \xi\right) dx.
+\end{align*}
+Set $\alpha := \beta\frac{1 + t}{1 - t} > 0$. Applying the two-dimensional Gaussian Fourier transform~\cite[Chapter~I]{stein1971fourier},
+\[
+\int_{\R^2} e^{-\alpha\|x\|_2^2 - 2\pi i x \cdot \xi}\,dx \;=\; \frac{\pi}{\alpha}\,e^{-\pi^2\|\xi\|_2^2 / \alpha},
+\]
+the right-hand side evaluates to
+\begin{align*}
+\frac{1}{1 - t}\cdot\frac{\pi}{\beta}\frac{1 - t}{1 + t}\,\exp\!\left(-\frac{\pi^2\|\xi\|_2^2}{\beta}\cdot\frac{1 - t}{1 + t}\right)
+&= \frac{\pi}{\beta}\cdot\frac{1}{1 + t}\,\exp\!\left(-\frac{\pi^2\|\xi\|_2^2}{\beta}\left(1 - \frac{2t}{1 + t}\right)\right)\\
+&= \frac{\pi}{\beta}\,e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}\cdot\frac{1}{1 - (-t)}\exp\!\left(-\frac{\frac{2\pi^2}{\beta}\|\xi\|_2^2(-t)}{1 - (-t)}\right).
+\end{align*}
+Applying~\eqref{eq:laguerre_gf} with argument $v = \frac{2\pi^2}{\beta}\|\xi\|_2^2$ and parameter $-t$ (since $|-t| < 1/5 < 1$) expands this expression as
+\[
+\frac{\pi}{\beta}\,e^{-\frac{\pi^2}{\beta}\|\xi\|_2^2}\sum_{n=0}^\infty (-1)^n L_n\!\left(\frac{2\pi^2}{\beta}\|\xi\|_2^2\right) t^n.
+\]
+Comparing coefficients of $t^n$ in the two convergent power series on $(-1/5, 1/5)$ establishes~\eqref{eq:laguerre_ft} for all $n \ge 0$. Linearity in $c_0, \dots, c_N$ yields~\eqref{eq:h_hat}, and $H \in \mathcal{S}(\R^2)$ is immediate since $P(2\beta\|x\|_2^2)$ is a polynomial in~$x$.
+\end{proof}
+
+\begin{proposition}[Bridge~2: Positive-Definiteness via Fourier Inversion]
+\label{prop:bochner_psd}
+Let $\beta > 0$ and let $P, Q, h$ be given by~\eqref{eq:PQh_def}. If $Q(v) \ge 0$ for all $v \ge 0$, then for every finite set $V$ and every map $p : V \to \R^2$,
+\begin{equation}
+\label{eq:psd_sum}
+\sum_{u \in V}\sum_{v \in V} h\bigl(\|p_u - p_v\|_2\bigr) \;\ge\; 0.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Since $H(x) := h(\|x\|_2)$ lies in the Schwartz space $\mathcal{S}(\R^2)$, the Fourier inversion theorem~\cite[Chapter~I]{stein1971fourier} applies unconditionally: $H(x) = \int_{\R^2} \widehat{H}(\xi)\,e^{2\pi i x \cdot \xi}\,d\xi$ for every $x \in \R^2$. Substituting $x = p_u - p_v$ and summing over all ordered pairs $(u, v) \in V \times V$ gives (in the spirit of Bochner's theorem~\cite{bochner1933monotone,schoenberg1938metric})
+\begin{align*}
+\sum_{u, v \in V} h\bigl(\|p_u - p_v\|_2\bigr)
+&= \int_{\R^2} \widehat{H}(\xi) \sum_{u, v \in V} e^{2\pi i (p_u - p_v)\cdot \xi}\,d\xi \\
+&= \int_{\R^2} \widehat{H}(\xi) \left|\sum_{u \in V} e^{2\pi i p_u \cdot \xi}\right|^2 d\xi.
+\end{align*}
+By~\eqref{eq:h_hat} and the hypothesis $Q(v) \ge 0$ for all $v \ge 0$, we have $\widehat{H}(\xi) \ge 0$ for every $\xi \in \R^2$, so the integrand is everywhere nonnegative and~\eqref{eq:psd_sum} follows.
+\end{proof}
+
+For the degree-$1$ certificate ($N = 1$, $\beta = 2$), positive-definiteness can also be proved directly from elementary multivariable calculus without invoking Fourier transforms or Bochner's theorem.
+
+\begin{proposition}[Elementary Fourier-Free Proof of Positive-Definiteness for $N = 1$]
+\label{prop:n1_elementary}
+For $\beta = 2$, $c_0 = \frac{46}{125}$, and $c_1 = \frac{1839}{5000}$, the degree-$1$ Laguerre--Gaussian kernel
+\[
+h_1(r) \;=\; \bigl(c_0 + c_1(1 - 4r^2)\bigr) e^{-2r^2} \;=\; \frac{1}{5000} e^{-2r^2} + \frac{1839}{2500}(1 - 2r^2)e^{-2r^2}
+\]
+satisfies, for every finite set $V$ and every $p : V \to \R^2$,
+\begin{equation}
+\label{eq:n1_autoconv}
+\begin{aligned}
+\sum_{u,v \in V} h_1\bigl(\|p_u - p_v\|_2\bigr)
+&= \frac{1}{625\pi}\int_{\R^2}\!\left(\sum_{u \in V} e^{-4\|z - p_u\|_2^2}\right)^{\!2} dz \\
+&\quad + \frac{29{,}424}{625\pi}\int_{\R^2}\!\left\|\sum_{u \in V} (z - p_u) e^{-4\|z - p_u\|_2^2}\right\|_2^2 dz \;\ge\; 0.
+\end{aligned}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Verify first the arithmetic split: since $c_0 + c_1 = \frac{1840 + 1839}{5000} = \frac{3679}{5000}$ and $4c_1 = \frac{3678}{2500}$,
+\[
+\frac{1}{5000} + \frac{1839}{2500}(1 - 2r^2) \;=\; \frac{1 + 3678}{5000} - \frac{3678}{2500}r^2 \;=\; (c_0 + c_1) - 4c_1 r^2.
+\]
+For any two points $p, q \in \R^2$, let $m = \frac{p + q}{2}$, $\delta = \frac{p - q}{2}$, and substitute $w = z - m$. Then $z - p = w - \delta$, $z - q = w + \delta$, and $\|z - p\|_2^2 + \|z - q\|_2^2 = 2\|w\|_2^2 + 2\|\delta\|_2^2 = 2\|w\|_2^2 + \frac{1}{2}\|p - q\|_2^2$, so
+\[
+e^{-4\|z - p\|_2^2 - 4\|z - q\|_2^2} \;=\; e^{-2\|p - q\|_2^2}\,e^{-8\|w\|_2^2}.
+\]
+Evaluating the two elementary Gaussian integrals in polar coordinates over $\R^2$,
+\[
+\int_{\R^2} e^{-8\|w\|_2^2}\,dw \;=\; \frac{\pi}{8}, \qquad
+\int_{\R^2} \|w\|_2^2\,e^{-8\|w\|_2^2}\,dw \;=\; 2\pi\int_0^\infty s^3 e^{-8s^2}\,ds \;=\; \frac{\pi}{64},
+\]
+we obtain both
+\[
+\frac{8}{\pi}\int_{\R^2} e^{-4\|z - p\|_2^2 - 4\|z - q\|_2^2}\,dz \;=\; e^{-2\|p - q\|_2^2}
+\]
+and, since $(z - p)\cdot(z - q) = \|w\|_2^2 - \|\delta\|_2^2 = \|w\|_2^2 - \frac{1}{4}\|p - q\|_2^2$,
+\begin{align*}
+\frac{64}{\pi}\int_{\R^2} (z - p)\cdot(z - q)\,e^{-4\|z - p\|_2^2 - 4\|z - q\|_2^2}\,dz
+&= \frac{64}{\pi}\,e^{-2\|p - q\|_2^2}\left(\frac{\pi}{64} - \frac{\pi}{32}\|p - q\|_2^2\right)\\
+&= \bigl(1 - 2\|p - q\|_2^2\bigr)e^{-2\|p - q\|_2^2}.
+\end{align*}
+Multiplying these two identities by $\frac{1}{5000}$ and $\frac{1839}{2500}$ (noting $\frac{8}{5000} = \frac{1}{625}$ and $\frac{64 \cdot 1839}{2500} = \frac{29{,}424}{625}$) and summing over all $(u, v) \in V \times V$ gives~\eqref{eq:n1_autoconv}.
+\end{proof}
+
+\begin{remark}[Scalar vs.\ Directional Autoconvolution Structure]
+In~\eqref{eq:n1_autoconv}, the first term is a radial scalar Gaussian autoconvolution and the second is a vector-valued gradient-Gaussian autoconvolution (equivalently, two directional scalar autoconvolutions corresponding to the two coordinate components of $z - p_u$, matching the frequency factor $\|\xi\|_2^2 = \xi_1^2 + \xi_2^2$ in $\widehat{h}_1(\xi)$). For higher odd degrees $N \in \{3, 5, 13\}$, we certify $Q(v) > 0$ algebraically via exact integer sum-of-squares identities $d_Q Q(v) = R_{\mathrm{int}}(v)(U_{\mathrm{int}}(v)^2 + V_{\mathrm{int}}(v)^2) + \mathrm{rem}_{\mathrm{int}}(v)$ (Section~\ref{sec:certificates}) and deduce positive-definiteness via Proposition~\ref{prop:bochner_psd}.
+\end{remark}
+
+\section{Pointwise Domination and Ordered-Pair Assembly}
+\label{sec:assembly}
+
+Combining Bridges~1 and~2 with two pointwise radial inequalities yields our universal average-degree mechanism.
+
+\begin{theorem}[Bridge~3: Universal Certificate-to-Average-Degree Theorem]
+\label{thm:bridge}
+Let $C \ge 0$ be a real constant and let $h : [0, \infty) \to \R$ be any function satisfying:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+  \item $C\,\AReul(r) - h(r) \ge 1$ for all $r \in [0, 1]$;
+  \item $h(r) \le 0$ for all $r \ge 1$;
+  \item $\sum_{u, v \in V} h(\|p_u - p_v\|_2) \ge 0$ for every finite point set $\{p_u\}_{u \in V} \subset \R^2$.
+\end{enumerate}
+Then for every finite unit-disk graph $G = (V, E)$ with clique number $\omega(G)$,
+\begin{equation}
+\label{eq:bridge_main}
+\sum_{u \in V} \deg(u) + |V|\cdot\bigl(C - h(0)\bigr) \;\le\; C\,|V|\,\omega(G).
+\end{equation}
+In particular, if $V \ne \emptyset$, then $\avgdeg(G) \le C\,\omega(G) - (C - h(0))$.
+\end{theorem}
+
+\begin{proof}
+Let $p : V \to \R^2$ be a closed unit-disk realization of~$G$ (Definition~\ref{def:udg}), and write $r_{uv} := \|p_u - p_v\|_2 \ge 0$ and $\1_{u \sim v} := \1_{\{u \ne v \text{ and } r_{uv} \le 1\}}$. We verify the ordered-pair inequality
+\begin{equation}
+\label{eq:ordered_pair}
+\1_{u \sim v} + \1_{\{u = v\}}\bigl(C - h(0)\bigr) \;\le\; C\,K(r_{uv}) - h(r_{uv})
+\end{equation}
+for every ordered pair $(u, v) \in V \times V$ by exhausting all four geometric cases:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Diagonal ($u = v$, $r_{uv} = 0$):} Here $\1_{u \sim v} = 0$, $\1_{\{u = v\}} = 1$, and $K(0) = 1$, so both sides of~\eqref{eq:ordered_pair} equal $C - h(0)$ identically.
+  \item \textbf{Coincident distinct vertices ($u \ne v$, $r_{uv} = 0$):} Here $\1_{u \sim v} = 1$, $\1_{\{u = v\}} = 0$, and $K(0) = 1 \ge \frac{1}{3} = \AReul(0)$. Since $C \ge 0$ and hypothesis~(i) holds at $r = 0$,
+  \[
+  1 \;\le\; C\,\AReul(0) - h(0) \;\le\; C\cdot 1 - h(0) \;=\; C\,K(0) - h(0).
+  \]
+  \item \textbf{Distinct adjacent vertices ($u \ne v$, $0 < r_{uv} \le 1$):} Here $\1_{u \sim v} = 1$, $\1_{\{u = v\}} = 0$, and $K(r_{uv}) = \AReul(r_{uv})$ by Proposition~\ref{prop:reuleaux_kernel} (including at the boundary $r_{uv} = 1$). Hypothesis~(i) directly yields $1 \le C\,\AReul(r_{uv}) - h(r_{uv})$.
+  \item \textbf{Non-adjacent vertices ($u \ne v$, $r_{uv} > 1$):} Here $\1_{u \sim v} = 0$, $\1_{\{u = v\}} = 0$, and $K(r_{uv}) = 0$ by Proposition~\ref{prop:reuleaux_kernel}. Hypothesis~(ii) gives $h(r_{uv}) \le 0$, so $0 \le -h(r_{uv}) = C\,K(r_{uv}) - h(r_{uv})$.
+\end{enumerate}
+Summing~\eqref{eq:ordered_pair} over all $(u, v) \in V \times V$, noting that $\sum_{u,v \in V} \1_{u \sim v} = \sum_{u \in V} \deg(u)$ and $\sum_{u,v \in V} \1_{\{u = v\}} = |V|$, and applying Theorem~\ref{thm:reuleaux_clique} together with hypothesis~(iii), we obtain
+\begin{align*}
+\sum_{u \in V} \deg(u) + |V|\cdot\bigl(C - h(0)\bigr)
+&\;\le\; C\sum_{u,v \in V} K(r_{uv}) - \sum_{u,v \in V} h(r_{uv}) \\
+&\;\le\; C\,|V|\,\omega(G) - 0 \;=\; C\,|V|\,\omega(G),
+\end{align*}
+which is~\eqref{eq:bridge_main}. Dividing by $|V| > 0$ gives the average-degree bound.
+\end{proof}
+
+\begin{remark}[Boundary and Degenerate Graphs]
+Theorem~\ref{thm:bridge} handles all degenerate cases automatically:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item When $|V| = 0$, both sides of~\eqref{eq:bridge_main} equal~$0$.
+  \item When $G$ is edgeless with $|V| \ge 1$ (in particular $G = K_1$), we have $\omega(G) = 1$ and $\deg(u) = 0$, so~\eqref{eq:bridge_main} reduces to $|V|(C - h(0)) \le C|V| \iff h(0) \ge 0$, which is guaranteed by hypothesis~(iii) applied to a single point ($|V| = 1$).
+  \item When all $m \ge 1$ vertices coincide at a single point ($G = K_m$), $\omega(G) = m$ and $\avgdeg(K_m) = m - 1 \le C m - (C - h(0))$ holds with margin $(C - 1)(m - 1) + h(0) \ge 0$ since $C \ge 3$ (from $r \to 0^+$ in~(i) and $h(0) \ge 0$).
+\end{itemize}
+\end{remark}
+
+\section{Exact Algebraic and Interval Certificates for \texorpdfstring{$N \in \{1, 3, 5, 13\}$}{N in \{1, 3, 5, 13\}}}
+\label{sec:certificates}
+
+To produce concrete instances of Theorem~\ref{thm:bridge}, we formulate the choice of $(C, c_0, \dots, c_N)$ at fixed scale $\beta$ and odd degree $N$ as a linear program: minimize $C$ subject to $Q(v) \ge \varepsilon_Q$ on a dense frequency grid $v \ge 0$, $P(u) \le -\varepsilon_P$ on a dense grid $u \ge 2\beta$, and $C\,\AReul(r) - P(2\beta r^2)e^{-\beta r^2} \ge 1 + \varepsilon_{\mathrm{dom}}$ on a dense grid $r \in [0, 1]$. Once a floating-point solution is found, we round each $c_n$ to a clean rational with denominator dividing $10^6$ (or $10^5$, $5000$ for smaller $N$) while preserving strict interior margins on all three inequalities. The resulting exact rational certificates are completely decoupled from the floating-point search that discovered them and are listed in Table~\ref{tab:coeffs}.
+
+\begin{table}[t]
+\centering
+\caption{Exact rational Laguerre--Gaussian coefficients $c_0, \dots, c_N \in \Q$ for the four formally certified instances ($N \in \{1, 3, 5, 13\}$), written in lowest terms, defining $P(u) = \sum_{n=0}^N c_n L_n(u)$, $Q(v) = \sum_{n=0}^N (-1)^n c_n L_n(v)$, and $h(r) = P(2\beta r^2)e^{-\beta r^2}$.}
+\label{tab:coeffs}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+$N$ & $\beta$ & \textbf{Exact Coefficients $(c_0, c_1, \dots, c_N)$} \\
+\midrule
+$1$ & $2$ &
+$\displaystyle \left(\frac{46}{125},\;\frac{1839}{5000}\right)$ \\[7pt]
+$3$ & $4$ &
+$\displaystyle \left(\frac{28747}{50000},\;\frac{2761}{12500},\;-\frac{20971}{100000},\;\frac{2883}{20000}\right)$ \\[7pt]
+$5$ & $6$ &
+$\displaystyle \left(\frac{13773}{20000},\;\frac{6259}{100000},\;-\frac{4159}{25000},\;\frac{24491}{100000},\;-\frac{7811}{50000},\;\frac{2919}{50000}\right)$ \\[7pt]
+$13$ & $12$ &
+$\displaystyle \Bigl(\frac{965281}{1000000},\;-\frac{84889}{250000},\;\frac{38983}{500000},\;\frac{10479}{125000},\;-\frac{88157}{500000},\;\frac{117831}{500000},\;-\frac{233401}{1000000},\;$ \\[5pt]
+ & &
+$\displaystyle \phantom{\Bigl(}\frac{106639}{500000},\;-\frac{518}{3125},\;\frac{3671}{31250},\;-\frac{75563}{1000000},\;\frac{24289}{500000},\;-\frac{25197}{1000000},\;\frac{3773}{500000}\Bigr)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We verify the three hypotheses of Theorem~\ref{thm:bridge} for each certificate in Table~\ref{tab:coeffs} using three elementary, purely rational proof mechanisms, each of which works over any ordered field~$R$ equipped with the real-analytic axioms of Lemma~\ref{lem:analytic_spec}.
+
+\subsection{Exact Integer Sum-of-Squares Positivity for \texorpdfstring{$Q(v)$ on $[0, \infty)$}{Q(v) on [0, infinity)}}
+\label{subsec:sos}
+
+Expanding $Q(v) = \sum_{n=0}^N (-1)^n c_n L_n(v)$ in the monomial basis gives $D \cdot Q(v) = Q_D(v) \in \Z[v]$ for a positive integer clearing denominator $D$ (specifically $D_1 = 5{,}000$, $D_3 = 600{,}000$, $D_5 = 12{,}000{,}000$, and $D_{13} = 13!\cdot 10^6 = 6{,}227{,}020{,}800{,}000{,}000$).
+
+For $N = 1$, we have immediately
+\[
+5000\,Q_1(v) \;=\; 1 + 1839\,v \;>\; 0 \qquad (\forall v \ge 0).
+\]
+For odd degrees $N = 2m + 1 \in \{3, 5, 13\}$, a strictly positive polynomial $Q(v) > 0$ on $[0, \infty)$ with positive leading coefficient admits a real root factorization
+\[
+Q(v) \;=\; \lambda\,(v + \alpha)\prod_{j=1}^m \bigl((v - a_j)^2 + b_j^2\bigr), \qquad \lambda > 0,\;\alpha > 0,\; b_j > 0.
+\]
+Writing $\prod_{j=1}^m (v - a_j + i b_j) = u(v) + i w(v)$ with real polynomials $u, w \in \R[v]$ where $u$ is monic of degree $m = (N-1)/2$ and $\deg w \le m - 1$, we obtain the exact identity $\prod_{j=1}^m ((v - a_j)^2 + b_j^2) = u(v)^2 + w(v)^2$. Perturbing $Q(v)$ slightly downward by a small strictly positive remainder polynomial with nonnegative coefficients and clearing denominators to an integer scale $d_Q \in \Z_{>0}$ produces four explicit integer polynomials $R_{\mathrm{int}}, U_{\mathrm{int}}, V_{\mathrm{int}}, \mathrm{rem}_{\mathrm{int}} \in \Z[v]$ satisfying:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt]
+  \item $R_{\mathrm{int}}(v)$ has all nonnegative integer coefficients (linear in $v$ for $N \in \{3, 5, 13\}$, zero for $N = 1$);
+  \item $\mathrm{rem}_{\mathrm{int}}(v)$ has all nonnegative integer coefficients and strictly positive constant term $\mathrm{rem}_{\mathrm{int}}(0) > 0$;
+  \item the exact polynomial identity
+  \begin{equation}
+  \label{eq:sos_identity}
+  d_Q \cdot Q_D(v) \;=\; D \cdot \Bigl(R_{\mathrm{int}}(v)\bigl(U_{\mathrm{int}}(v)^2 + V_{\mathrm{int}}(v)^2\bigr) + \mathrm{rem}_{\mathrm{int}}(v)\Bigr)
+  \end{equation}
+  holds identically in $\Z[v]$.
+\end{enumerate}
+Since $v \ge 0$ implies $R_{\mathrm{int}}(v) \ge 0$, $U_{\mathrm{int}}(v)^2 + V_{\mathrm{int}}(v)^2 \ge 0$, and $\mathrm{rem}_{\mathrm{int}}(v) \ge \mathrm{rem}_{\mathrm{int}}(0) > 0$, dividing~\eqref{eq:sos_identity} by $d_Q D > 0$ immediately proves $Q(v) > 0$ for all $v \ge 0$ in any ordered field, requiring neither root isolation nor Sturm's theorem inside the formal kernel. (As an independent check, \code{verify.py} additionally runs exact rational Sturm sequences confirming zero real roots of $Q$ on $[0, \infty)$.)
+
+\subsection{Shifted All-Positive Negativity for \texorpdfstring{$h(r)$ on $[1, \infty)$}{h(r) on [1, infinity)}}
+\label{subsec:tail}
+
+Similarly, clearing denominators in $P(u) = \sum_{n=0}^N c_n L_n(u)$ gives $D \cdot P(u) = P_D(u) \in \Z[u]$. Substituting $u = 2\beta r^2 = 2\beta + t$ where $t := 2\beta(r^2 - 1) \ge 0$ for all $r \ge 1$, we form the shifted negated integer polynomial
+\begin{equation}
+\label{eq:shifted_negP}
+S_P(t) \;:=\; -P_D(2\beta + t) \;\in\; \Z[t].
+\end{equation}
+For all four certificates $N \in \{1, 3, 5, 13\}$, every coefficient of $S_P(t)$ is strictly positive. For example, at $N = 1$, $\beta = 2$, $P_{D,1}(u) = 3679 - 1839\,u$, so
+\[
+-P_{D,1}(4 + t) \;=\; 3677 + 1839\,t \;>\; 0 \qquad (\forall t \ge 0).
+\]
+Consequently, for every $r \ge 1$, $t = 2\beta(r^2 - 1) \ge 0$ implies $S_P(t) \ge S_P(0) > 0$, hence $P(2\beta r^2) = -S_P(t)/D < 0$, and multiplying by $e^{-\beta r^2} > 0$ proves $h(r) < 0$ for all $r \ge 1$.
+
+\subsection{Elementary Analytic Bounds and \texorpdfstring{$10^{25}$}{10\textasciicircum 25} Outward-Rounded Dyadic Covers on \texorpdfstring{$[0, 1]$}{[0, 1]}}
+\label{subsec:interval}
+
+To certify $C\,\AReul(r) - h(r) > 1$ for every $r \in [0, 1]$ without floating-point rounding risk, we isolate the minimal real-analytic properties of $\pi$, $\arcsin$, and $e^{-y}$ required by our interval enclosures.
+
+\begin{lemma}[Elementary Real-Analytic Taylor Enclosures (\code{AnalyticSpec $\R$})]
+\label{lem:analytic_spec}
+The standard real constant $\pi$ and real functions $\arcsin : [0, 1/2] \to \R$ and $y \mapsto e^{-y}$ on $[0, \infty)$ satisfy all of the following:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item $\pi \ge \dfrac{31{,}415{,}926{,}535}{10^{10}}$;
+  \item $\arcsin(x) \ge 0$ and $\arcsin$ is non-decreasing on $[0, 1/2]$;
+  \item for every $T \in \N$ and every $x \in [0, 1/2]$, writing $a_k := \dfrac{(2k)!}{4^k (k!)^2 (2k + 1)}$,
+  \begin{equation}
+  \label{eq:arcsin_upper}
+  \arcsin(x) \;\le\; \sum_{k=0}^{T-1} a_k x^{2k+1} + \frac{a_T x^{2T+1}}{1 - x^2};
+  \end{equation}
+  \item $e^{-y} > 0$ for all $y \ge 0$, $e^0 = 1$, and $y \mapsto e^{-y}$ is non-increasing on $[0, \infty)$;
+  \item for every $M \in \N$ and every $y \ge 0$,
+  \begin{equation}
+  \label{eq:exp_upper}
+  e^{-y} \sum_{k=0}^{M-1} \frac{y^k}{k!} \;\le\; 1;
+  \end{equation}
+  \item for every $M \in \N$ and every $y \in [0, M + 1)$,
+  \begin{equation}
+  \label{eq:exp_lower}
+  1 \;\le\; e^{-y}\left(\sum_{k=0}^{M-1} \frac{y^k}{k!} + \frac{y^M / M!}{1 - y/(M + 1)}\right).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Properties~(a), (b), and~(d) are standard ($\pi = 3.141592653589793\dots > 3.1415926535$). For~(c), on $[0, 1/2]$ the Maclaurin series $\arcsin(x) = \sum_{k=0}^\infty a_k x^{2k+1}$ converges absolutely with positive coefficients satisfying
+\[
+\frac{a_{k+1}}{a_k} \;=\; \frac{(2k + 1)^2}{(2k + 2)(2k + 3)} \;<\; 1 \qquad (\forall k \ge 0).
+\]
+Hence $a_{T + j} \le a_T$ for all $j \ge 0$, and summing the geometric tail yields
+\[
+\sum_{k=T}^\infty a_k x^{2k+1} \;\le\; a_T x^{2T+1} \sum_{j=0}^\infty x^{2j} \;=\; \frac{a_T x^{2T+1}}{1 - x^2},
+\]
+proving~\eqref{eq:arcsin_upper}. For~(e) and~(f), $e^y = \sum_{k=0}^\infty \frac{y^k}{k!}$ has nonnegative terms for $y \ge 0$, immediately giving $\sum_{k=0}^{M-1} \frac{y^k}{k!} \le e^y$, i.e.~\eqref{eq:exp_upper}. Moreover, for $0 \le y < M + 1$, every tail term satisfies $\frac{y^{M+j}}{(M+j)!} \le \frac{y^M}{M!}\left(\frac{y}{M+1}\right)^j$ for $j \ge 0$, so
+\[
+\sum_{k=M}^\infty \frac{y^k}{k!} \;\le\; \frac{y^M}{M!} \sum_{j=0}^\infty \left(\frac{y}{M + 1}\right)^j \;=\; \frac{y^M / M!}{1 - y/(M + 1)},
+\]
+which rearranges to~\eqref{eq:exp_lower}.
+\end{proof}
+
+Fix the fixed-point integer scale $S := 10^{25}$. Every real number $z \in \R$ is enclosed by an integer pair $(z_{\mathrm{lo}}, z_{\mathrm{hi}}) \in \Z^2$ representing the interval $[z_{\mathrm{lo}}/S,\, z_{\mathrm{hi}}/S]$. Outward rounding of rational quotients uses Euclidean integer division $\lfloor a / b \rfloor$ and $\lceil a / b \rceil$ (for $b > 0$), preserving rigorous containment under addition, multiplication, and Horner polynomial evaluation.
+
+On any dyadic subinterval $[a/d,\, b/d] \subseteq [0, 1]$ ($0 \le a < b \le d$, $d = 2^k$), the verifier executes the following rigorous steps (working exclusively with scaled integers $z_{\mathrm{lo}}, z_{\mathrm{hi}} \in \Z$ representing $z_{\mathrm{lo}}/S \le z \le z_{\mathrm{hi}}/S$):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item Compute outward-rounded fixed-point bounds $0 \le r_{\mathrm{lo}}/S \le a/d \le r \le b/d \le r_{\mathrm{hi}}/S \le 1$, $x_{\mathrm{hi}}/S \ge r_{\mathrm{hi}}/(2S)$, and an upper bound $x_{2,\mathrm{hi}} < S$ on $S \cdot (x_{\mathrm{hi}}/S)^2$.
+  \item Using~\eqref{eq:arcsin_upper} at order $T \in \{6, 7, 10\}$ and $\pi \ge \pi_{\mathrm{lo}} = 31415926535/10^{10}$, compute an upper bound $a_{\mathrm{hi}}/S \ge \arcsin(r/2)$ and a nonnegative lower bound
+  \[
+  \frac{k_{\mathrm{lo}}}{S} \;\le\; \frac{1}{3} - \frac{a_{\mathrm{hi}}/S}{\pi_{\mathrm{lo}}} \;\le\; \AReul(r).
+  \]
+  \item Enclose $u = 2\beta r^2 \in [u_{\mathrm{lo}}/S, u_{\mathrm{hi}}/S]$ and $y = \beta r^2 \in [y_{\mathrm{lo}}/S, y_{\mathrm{hi}}/S]$ with $y_{\mathrm{hi}}/S < M + 1$, enclose $P(u) \in [p_{\mathrm{lo}}/S, p_{\mathrm{hi}}/S]$ by interval evaluation of the monomial expansion $P_D / D$, and enclose $e^{-y} \in [e_{\mathrm{lo}}/S, e_{\mathrm{hi}}/S]$ via~\eqref{eq:exp_lower} at $y_{\mathrm{hi}}/S$ and~\eqref{eq:exp_upper} at $y_{\mathrm{lo}}/S$ with order $M \in \{14, 22, 28, 54\}$.
+  \item Compute $h_{\mathrm{hi}}/S \ge \max(p_{\mathrm{lo}} e_{\mathrm{lo}},\, p_{\mathrm{lo}} e_{\mathrm{hi}},\, p_{\mathrm{hi}} e_{\mathrm{lo}},\, p_{\mathrm{hi}} e_{\mathrm{hi}})/S^2 \ge h(r)$ and, with $0 < C_{\mathrm{lo}} \le S \cdot C$, verify the strict integer inequality
+  \[
+  S \;<\; \lfloor C_{\mathrm{lo}} \cdot k_{\mathrm{lo}} / S \rfloor - h_{\mathrm{hi}},
+  \]
+  which implies $C\,\AReul(r) - h(r) > 1$ for every $r \in [a/d, b/d]$.
+\end{enumerate}
+Finally, verifying that a finite list of intervals $\{(a_i, b_i, d_i)\}_{i=0}^{L-1}$ satisfies $a_0 = 0$, $b_i d_{i+1} = a_{i+1} d_i$ for every $0 \le i < L - 1$, and $b_{L-1} = d_{L-1} > 0$ proves that the union of the closed intervals covers $[0, 1]$ with zero gaps. Table~\ref{tab:cert_stats} records all certificate dimensions, Taylor orders, dyadic partition statistics, and verified numerical margins.
+
+\begin{table}[t]
+\centering
+\caption{Algebraic, SOS, and dyadic interval certificate parameters for $N \in \{1, 3, 5, 13\}$ in \code{UnitDiskAverageDegreeRecord.lean} and \code{sos\_intervals\_cert.json}. Here $D$ is the monomial clearing denominator, $\mathrm{dig}(d_Q) = \lfloor\log_{10} d_Q\rfloor + 1$ is the decimal digit count of the SOS denominator $d_Q$, $\deg(R, U, V, \mathrm{rem})$ gives the exact polynomial degrees (with $R = U = V \equiv 0$ at $N = 1$), $(M, T)$ are the exponential and arcsine Taylor truncation orders, $L$ is the number of contiguous dyadic subintervals covering $[0, 1]$, $d_{\max}$ is the maximum dyadic denominator, and $\mathrm{slack}(r) := C\,\AReul(r) - h(r) - 1$.}
+\label{tab:cert_stats}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}c c r r c c c r r c c@{}}
+\toprule
+$N$ & $\beta$ & $D$ & $\mathrm{dig}(d_Q)$ & $\deg(R,U,V,\mathrm{rem})$ & $M$ & $T$ & $L$ & $d_{\max}$ & $\min_{v\ge 0} Q(v)$ & $\min_{[0,1]}\mathrm{slack}$ \\
+\midrule
+$1$ & $2$ & $5{,}000$ & $4$ & $(\text{---}, \text{---}, \text{---}, 1)$ & $14$ & $6$ & $167$ & $4{,}096$ & $2.00\times 10^{-4}$ & $+1.92\times 10^{-4}$ \\
+$3$ & $4$ & $600{,}000$ & $28$ & $(1, 1, 0, 3)$ & $22$ & $7$ & $213$ & $16{,}384$ & $1.24\times 10^{-4}$ & $+9.96\times 10^{-5}$ \\
+$5$ & $6$ & $12{,}000{,}000$ & $39$ & $(1, 2, 1, 5)$ & $28$ & $7$ & $124$ & $8{,}192$ & $1.90\times 10^{-4}$ & $+2.58\times 10^{-4}$ \\
+$13$ & $12$ & $13!\cdot 10^6$ & $67$ & $(1, 6, 5, 13)$ & $54$ & $10$ & $324$ & $32{,}768$ & $9.22\times 10^{-5}$ & $+9.92\times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorems~\ref{thm:main} and~\ref{thm:hierarchy}]
+Fix $N \in \{1, 3, 5, 13\}$ with the corresponding parameters $(\beta, C, c_0, \dots, c_N)$ from Tables~\ref{tab:summary} and~\ref{tab:coeffs}. By Section~\ref{subsec:sos} (formally kernel-checked in Lean~4.36.0 via \code{Q\_pos\_N1}, \code{Q\_pos\_N3}, \code{Q\_pos\_N5}, \code{Q\_pos\_N13}), $Q(v) > 0$ for all $v \ge 0$. Hence Proposition~\ref{prop:bochner_psd} (and independently Proposition~\ref{prop:n1_elementary} for $N = 1$, without Fourier analysis) establishes hypothesis~(iii) of Theorem~\ref{thm:bridge}: $\sum_{u,v \in V} h(\|p_u - p_v\|_2) \ge 0$. By Section~\ref{subsec:tail} (kernel-checked via \code{h\_neg\_ge\_one\_N*}), $h(r) < 0$ for all $r \ge 1$, establishing hypothesis~(ii). By Lemma~\ref{lem:analytic_spec} and Section~\ref{subsec:interval} (kernel-checked via \code{dom\_01\_N*}), $C\,\AReul(r) - h(r) > 1$ for all $r \in [0, 1]$, establishing hypothesis~(i). Applying Theorem~\ref{thm:bridge} yields $\sum_{u \in V} \deg(u) + |V|(C - h(0)) \le C|V|\omega(G)$, where $h(0) = P(0) = \sum_{n=0}^N c_n$ (since $L_n(0) = 1$ and $e^0 = 1$) evaluates to the exact fractions in Table~\ref{tab:summary}. In particular, at $N = 13$, $C = \frac{132}{25}$, $h(0) = \frac{11{,}466}{15{,}625}$, and $C - h(0) = \frac{71{,}034}{15{,}625} = 4.546176 > \frac{2273}{500} = 4.546$, establishing Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Formal Verification in Standalone Lean~4.36.0 and Trust Boundary}
+\label{sec:lean}
+
+To eliminate transcription, rounding, and polynomial-algebra errors in the high-degree certificates (especially the $67$-digit SOS denominator $d_{Q,13}$ and $324$-interval dyadic cover at $N = 13$), all discrete algebraic, interval-arithmetic, and finite-graph combination proofs have been formally checked by the Lean~4.36.0 kernel~\cite{demoura2021lean4} in the standalone, \code{Init}-only file \code{UnitDiskAverageDegreeRecord.lean} ($3{,}487$ lines, $221$ total theorems, zero Mathlib dependency).
+
+\subsection{Architecture of \texorpdfstring{\code{UnitDiskAverageDegreeRecord.lean}}{UnitDiskAverageDegreeRecord.lean}}
+\label{subsec:lean_arch}
+
+All declarations live in \code{namespace UnitDiskAverageDegreeRecord} and are organized into six self-contained parts:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Ordered Field and Non-Vacuity Model:} Defines a minimal typeclass \code{OrderedField R} and constructs an explicit concrete quotient model \code{RatModel} of~$\Q$, proving \code{orderedField\_nonvacuous : Nonempty (OrderedField RatModel)} to guarantee logical consistency of the axiomatic interface.
+  \item \textbf{Laguerre Algebra, SOS, and Shifted Tail Negativity:} Evaluates $P(u)$ and $Q(v)$ directly from the Laguerre definition~\eqref{eq:laguerre_def}, verifies exact conversion to integer monomials (\code{checkLaguerreMonomial}), proves \code{Q\_pos\_of\_sos} from \code{checkQSos} implementing~\eqref{eq:sos_identity}, and proves \code{P\_neg\_ge\_one\_of\_shift} from \code{checkPNegShift} implementing~\eqref{eq:shifted_negP}.
+  \item \textbf{$10^{25}$ Outward-Rounded Interval Arithmetic:} Formalizes \code{AnalyticSpec R} (the exact nine properties of Lemma~\ref{lem:analytic_spec}), kernel-proves outward rounding of \code{divFloor}/\code{divCeil} for all signed integers, proves \code{checkOneInterval\_sound}, and proves \code{cover01\_sound} from \code{contiguous\_cover\_sound}.
+  \item \textbf{Universal Finite-Graph Theorem:} Defines \code{reuleauxKernel}, \code{UnitDiskGraphData R spec}, \code{adjIndicator}, and \code{sumDegrees}, and proves \code{unit\_disk\_avgdeg\_from\_certificate} (the abstract counterpart of Theorem~\ref{thm:bridge}).
+  \item \textbf{Certified Instances ($N \in \{1, 3, 5, 13\}$):} Kernel-checks every Boolean certificate predicate by \code{decide} (never \code{native\_decide}) in chunked interval batches to keep kernel recursion depth bounded, exporting \code{Q\_pos\_N*}, \code{h\_neg\_ge\_one\_N*}, \code{dom\_01\_N*}, \code{addConst\_N*}, and the four final theorems \code{udg\_avgdeg\_record\_N1}, \code{N3}, \code{N5}, and \code{udg\_avgdeg\_world\_record\_N13}.
+  \item \textbf{Record Comparison:} Proves \code{udg\_strictly\_beats\_esperet\_julliot\_de\_mesmay}, asserting $\frac{132}{25} + \frac{2}{5} = \frac{142}{25}$ and $\frac{132}{25} < \frac{142}{25}$ over any \code{OrderedField R}.
+\end{enumerate}
+
+Running \code{elan run leanprover/lean4:v4.36.0 lean UnitDiskAverageDegreeRecord.lean} exits with status~$0$, zero errors, zero warnings, zero \code{sorry}, zero \code{native\_decide}, and zero custom \code{axiom} declarations in approximately $47$--$52$\,s on a standard workstation. All $18$ audited declarations listed in Table~\ref{tab:lean} depend strictly on the standard Lean axioms \code{[propext, Classical.choice, Quot.sound]}.
+
+\subsection{Explicit Scope and Trust Boundary}
+\label{subsec:trust_boundary}
+
+Because \code{UnitDiskAverageDegreeRecord.lean} is intentionally standalone (\code{Init}-only, zero Mathlib), it does not import a library of real analysis, Lebesgue integration, or Fourier transforms. For complete transparency, the exact boundary between machine-checked Lean~4 proofs and human-proved $\R^2$ bridges in this paper is as follows:
+\begin{itemize}[leftmargin=1.8em,itemsep=3pt]
+  \item \textbf{Machine-Checked in the Lean~4.36.0 Kernel:} Every algebraic identity, SOS decomposition ($Q(v) > 0$ for all $v \ge 0$), shifted tail negativity ($h(r) < 0$ for all $r \ge 1$), $10^{25}$ outward-rounded dyadic cover domination ($C\,\AReul(r) - h(r) > 1$ for all $r \in [0, 1]$), additive-offset lower bound ($C - h(0) \ge c_0$), abstract ordered-pair summation over finite graphs (\code{unit\_disk\_avgdeg\_from\_certificate}), and rational comparison $\frac{132}{25} + \frac{2}{5} = \frac{142}{25}$.
+  \item \textbf{Classical $\R^2$ Bridges Proved by Hand in This Paper (Abstract Inputs to Lean):}
+  \begin{enumerate}[label=(\arabic*),leftmargin=1.8em,itemsep=2pt]
+    \item \emph{Real Ordered Field and Analytic Interface (\code{OrderedField $\R$} and \code{AnalyticSpec $\R$}):} Verified in Lemma~\ref{lem:analytic_spec}. (For completeness, \code{AnalyticSpec} includes the true monotonicity fields \code{arcsin\_mono} and \code{expNeg\_anti}, though \code{checkOneInterval\_sound} only requires the remaining seven fields.)
+    \item \emph{Reuleaux Rotational Clique Bound (\code{UnitDiskGraphData.reuleaux\_clique\_bound}):} The geometric inequality $\sum_{u,v \in V} K(\|p_u - p_v\|_2) \le |V|\,\omega(G)$, proved in Section~\ref{sec:reuleaux} (Lemma~\ref{lem:reuleaux_diam}, Proposition~\ref{prop:reuleaux_kernel}, Theorem~\ref{thm:reuleaux_clique}).
+    \item \emph{Positive-Definiteness Bridge (\code{Q\_pos\_N*} $\Longrightarrow$ \code{hPD}):} Inside \code{Init}-only Lean~4.36.0, \code{Q\_pos\_N*} and the hypothesis \code{hPD} ($\sum_{u,v} h(\|p_u - p_v\|_2) \ge 0$) in \code{udg\_avgdeg\_*\_N*} are separate statements; their implication over~$\R^2$ is proved by hand in Section~\ref{sec:laguerre} via Lemma~\ref{lem:laguerre_ft} and Proposition~\ref{prop:bochner_psd} (and without Fourier analysis for $N = 1$ in Proposition~\ref{prop:n1_elementary}).
+  \end{enumerate}
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{The $18$ audited declarations in \code{UnitDiskAverageDegreeRecord.lean} (Lean~4.36.0, zero Mathlib, zero \code{sorry}, zero \code{native\_decide}; every \code{\#print axioms} reports strictly \code{[propext, Classical.choice, Quot.sound]}).}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Lean Declaration} & \textbf{Verified Content \& Paper Correspondence} \\
+\midrule
+\code{orderedField\_nonvacuous} & Explicit quotient construction of \code{OrderedField RatModel}. \\[2pt]
+\code{Q\_pos\_N1}, \code{N3}, \code{N5}, \code{N13} & Integer SOS proof that $Q(v) > 0$ for all $v \ge 0$ (Section~\ref{subsec:sos}). \\[2pt]
+\code{h\_neg\_ge\_one\_N1}, \code{N3}, \code{N5}, \code{N13} & Shifted all-positive proof that $h(r) < 0$ for all $r \ge 1$ (Section~\ref{subsec:tail}). \\[2pt]
+\code{dom\_01\_N1}, \code{N3}, \code{N5}, \code{N13} & $10^{25}$ outward-rounded dyadic cover proof of $C\,\AReul(r) - h(r) > 1$ on $[0, 1]$ (Section~\ref{subsec:interval}). \\[2pt]
+\code{udg\_avgdeg\_record\_N1}, \code{N3}, \code{N5} & Conditional finite-graph bounds for $N \in \{1, 3, 5\}$ (Theorem~\ref{thm:hierarchy}, Table~\ref{tab:summary}). \\[2pt]
+\code{udg\_avgdeg\_world\_record\_N13} & Conditional finite-graph bound $\sum \deg(u) + |V|\frac{2273}{500} \le \frac{132}{25}|V|\omega(G)$ (Theorem~\ref{thm:main}). \\[2pt]
+\code{udg\_strictly\_beats\_esperet\_julliot\_de\_mesmay} & Exact rational comparison $\frac{132}{25} + \frac{2}{5} = \frac{142}{25}$ and $\frac{132}{25} < \frac{142}{25}$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Independent Exact-Rational Python Verification.}
+Alongside the Lean proof, the companion script \code{verify.py} (zero external libraries, executing in $< 1$\,s using Python's exact \code{fractions.Fraction}) performs four independent passes: (1)~exact rational Sturm sequences verifying zero positive real roots of $Q(v)$ and $-P(2\beta + t)$; (2)~exact integer verification of every SOS identity~\eqref{eq:sos_identity} and dyadic cover contiguity; (3)~independent exact-rational adaptive interval arithmetic on $[0, 1]$; and (4)~concrete sanity checks on unit-disk graphs (including hexagonal rings, dense triangular-lattice balls, and coincident cliques with rings) verifying $\sum K \le |V|\omega$, $\sum h \ge 0$, and the final bound directly using exact Bron--Kerbosch clique computation.
+
+\section{Limits of the Radial Method and Open Problems}
+\label{sec:open}
+
+It is natural to ask how far the vertex-pinned Reuleaux plus $2$-point radial positive-definite kernel method can be pushed by taking arbitrarily general radial positive-definite functions $h$. By Schoenberg's characterization of radial positive-definite functions on~$\R^2$~\cite{schoenberg1938metric}, every continuous radial positive-definite function on~$\R^2$ has the Bochner--Hankel representation
+\[
+h(r) \;=\; \int_0^\infty J_0(\rho r)\,d\mu(\rho)
+\]
+for a finite nonnegative Borel measure $\mu$ on $[0, \infty)$, where $J_0$ is the Bessel function of the first kind of order~$0$. Consequently, the theoretical infimum $C_{\mathrm{rad}}^*$ achievable by Theorem~\ref{thm:bridge} using the vertex-pinned Reuleaux kernel $K(r)$ and \emph{any} radial positive-definite kernel $h$ is governed by the infinite-dimensional linear program
+\begin{equation}
+\label{eq:bessel_lp}
+\begin{aligned}
+C_{\mathrm{rad}}^* \;=\; \inf_{\mu \ge 0} \Bigl\{C \ge 0 \;:\;
+& C\,\AReul(r) - \int_0^\infty J_0(\rho r)\,d\mu(\rho) \ge 1 \text{ on } (0,1], \\
+& \int_0^\infty J_0(\rho r)\,d\mu(\rho) \le 0 \text{ on } [1, \infty)\Bigr\}.
+\end{aligned}
+\end{equation}
+
+Numerical discretizations of~\eqref{eq:bessel_lp} using nonnegative mixtures of $J_0(\rho_k r)$ on fine radial and frequency meshes indicate that $C_{\mathrm{rad}}^*$ lies in a narrow band near $5.24$--$5.25$ (well above the conjectured $4$). Consistently, intermediate rational Laguerre--Gaussian certificates included in our companion artifact \code{certs.json} at $(N, \beta) = (9, 8)$ and $(11, 10)$ attain unformalized numerical constants $C \approx 5.2848$ and $C \approx 5.2822$, converging smoothly from above toward our formally certified $5.280$ at $(N, \beta) = (13, 12)$. Thus Theorem~\ref{thm:main} already captures nearly the entire improvement available within the vertex-pinned Reuleaux plus $2$-point radial positive-definite paradigm, and proving Conjecture~1.7 ($4\,\omega(G)$) will require genuinely stronger geometric or higher-order analytic constraints.
+
+We conclude with four open problems suggested by this barrier.
+
+\begin{openproblem}[Average Degree Conjecture of Esperet, Julliot, and de Mesmay]
+\label{op:conjecture_4}
+Prove or disprove Conjecture~1.7 of~\cite{esperet2023distributed}: does every finite unit-disk graph~$G$ satisfy $\avgdeg(G) \le 4\,\omega(G)$? With Theorem~\ref{thm:main}, the optimal constant $c^*$ now satisfies $4 \le c^* \le \frac{132}{25} = 5.28$.
+\end{openproblem}
+
+\begin{openproblem}[Breaking the Radial Bessel-$J_0$ Barrier via $3$-Point SDP Bounds]
+\label{op:sdp}
+Can three-point semidefinite programming bounds (incorporating positive-semidefinite constraints on triples of vertices, analogous to semidefinite hierarchies in Euclidean sphere packing and distance-avoiding sets) push the universal upper bound strictly below the $2$-point radial LP floor $C_{\mathrm{rad}}^* \approx 5.24$--$5.25$?
+\end{openproblem}
+
+\begin{openproblem}[Stronger Convex Clique Averaging Kernels]
+\label{op:kernels}
+Does replacing vertex-pinned rotational averaging of the Reuleaux triangle $R_\theta$ with a different averaging measure over width-$1$ convex bodies (for example, joint translation--rotation averaging over constant-width bodies, or anisotropic directional clique covers coupled with non-radial positive-definite kernels) strictly improve the LP floor below $5.24$?
+\end{openproblem}
+
+\begin{openproblem}[End-to-End Mathlib Formalization]
+\label{op:mathlib}
+Formalize the three classical $\R^2$ bridges of Sections~\ref{sec:reuleaux}--\ref{sec:laguerre}---specifically \code{AnalyticSpec $\R$}, the vertex-pinned Reuleaux rotational clique bound over \code{EuclideanSpace $\R$ (Fin 2)}, and the $2$-dimensional Laguerre--Gaussian Fourier inversion (or, at minimum, the Fourier-free $N = 1$ integral identity~\eqref{eq:n1_autoconv})---inside Mathlib to obtain a fully unconditional machine-checked proof of $\avgdeg(G) \le \frac{132}{25}\,\omega(G) - 4.546$.
+\end{openproblem}
+
+\section*{Reproducibility and AI-Assistance Disclosure}
+\label{sec:disclosure}
+
+\paragraph{Code and Verification Artifacts.}
+The standalone Lean~4.36.0 formalization, exact-rational Python verifier (\code{verify.py}), and JSON certificate files (\code{certs.json}, \code{sos\_intervals\_cert.json})---centered on \code{UnitDiskAverageDegreeRecord.lean}---are archived in the public repository:
+\begin{center}
+\url{https://github.com/jrobert1430-cyber/unit-disk-average-degree-record}
+\end{center}
+Under the pinned toolchain \code{leanprover/lean4:v4.36.0}, invoking \code{lean} on the proof file compiles cleanly in under $60$\,s with zero external Lean dependencies, and \code{python3 verify.py} completes in under $1$\,s using only the Python standard library.
+
+\paragraph{AI-Assistance Disclosure.}
+In developing the Laguerre--Gaussian LP search, integer sum-of-squares and dyadic interval certificate generators, Lean~4.36.0 formalization, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, adversarial auditing, literature cross-checking, and manuscript editing. Every algebraic identity, sum-of-squares witness, shifted tail check, interval enclosure, and finite-graph combination theorem is independently verified by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) and cross-checked by exact arbitrary-precision Python arithmetic, while every continuous $\R^2$ bridge is proved explicitly in Sections~\ref{sec:reuleaux}--\ref{sec:assembly}; no language model or external service is required to check any proof.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}
